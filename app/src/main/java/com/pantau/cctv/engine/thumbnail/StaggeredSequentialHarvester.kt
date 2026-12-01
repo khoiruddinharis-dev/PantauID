@@ -46,6 +46,7 @@ class StaggeredSequentialHarvester(
     private val failedBackoffUntilMs = HashMap<String, Long>()
 
     private val isPlayerSuspended = MutableStateFlow(false)
+    val playerSuspended: StateFlow<Boolean> = isPlayerSuspended.asStateFlow()
 
     @Volatile
     private var activeExtractionJob: Job? = null

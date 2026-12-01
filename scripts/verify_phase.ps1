@@ -336,6 +336,27 @@ try {
         throw "Expected Landscape dimensions (width > height) for landscape.png, got $($landscapeMeta.Width)x$($landscapeMeta.Height)"
     }
 
+    if ($PhaseName -eq "phase-4") {
+        Write-Host "Capturing Phase 4 YouTube-style player & Snapshots gallery screenshots..."
+        Invoke-Adb -AdbPath $Adb -Serial $TargetSerial -Arguments @("shell", "am", "start", "-W", "-n", "$PackageName/.MainActivity", "--es", "initial_camera_id", "qa-mux-bbb") | Out-Null
+        Start-Sleep -Seconds 8
+        $pLandPath = Join-Path $EvidenceDir "player_landscape_twopane.png"
+        $pLandMeta = Invoke-AdbScreencap -AdbPath $Adb -Serial $TargetSerial -OutputPath $pLandPath
+        Write-Host "Captured Player Landscape Two-Pane -> $pLandPath ($($pLandMeta.Width)x$($pLandMeta.Height))"
+
+        Invoke-Adb -AdbPath $Adb -Serial $TargetSerial -Arguments @("shell", "wm", "user-rotation", "lock", "0") | Out-Null
+        Start-Sleep -Seconds 3
+        $pPortPath = Join-Path $EvidenceDir "player_portrait_stacked.png"
+        $pPortMeta = Invoke-AdbScreencap -AdbPath $Adb -Serial $TargetSerial -OutputPath $pPortPath
+        Write-Host "Captured Player Portrait Stacked -> $pPortPath ($($pPortMeta.Width)x$($pPortMeta.Height))"
+
+        Invoke-Adb -AdbPath $Adb -Serial $TargetSerial -Arguments @("shell", "am", "start", "-W", "-n", "$PackageName/.MainActivity", "--es", "initial_tab", "snapshots") | Out-Null
+        Start-Sleep -Seconds 3
+        $snapPath = Join-Path $EvidenceDir "snapshots_tab.png"
+        $snapMeta = Invoke-AdbScreencap -AdbPath $Adb -Serial $TargetSerial -OutputPath $snapPath
+        Write-Host "Captured Snapshots Tab -> $snapPath ($($snapMeta.Width)x$($snapMeta.Height))"
+    }
+
     # Restore orientation settings cleanly
     Invoke-Adb -AdbPath $Adb -Serial $TargetSerial -Arguments @("shell", "wm", "user-rotation", "free") | Out-Null
 

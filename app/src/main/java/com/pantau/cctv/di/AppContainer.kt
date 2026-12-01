@@ -15,10 +15,21 @@ import com.pantau.cctv.data.remote.CameraCatalogParser
 import com.pantau.cctv.data.remote.CameraHealthChecker
 import com.pantau.cctv.data.repository.CatalogSyncRepository
 import com.pantau.cctv.domain.repository.CameraRepository
+import com.pantau.cctv.engine.player.SingleActivePlayerController
 import com.pantau.cctv.engine.thumbnail.SingleFrameExtractor
 import com.pantau.cctv.engine.thumbnail.StaggeredSequentialHarvester
 import com.pantau.cctv.engine.thumbnail.ThumbnailDiskCache
+import com.pantau.cctv.feature.player.PlayerSurfaceHost
+import com.pantau.cctv.feature.player.PlayerViewModel
+import com.pantau.cctv.feature.snapshots.ActiveFrameSnapshotCapturer
+import com.pantau.cctv.feature.snapshots.MediaStoreImageStorage
+import com.pantau.cctv.feature.snapshots.RoomMediaStoreSnapshotRepository
+import com.pantau.cctv.feature.snapshots.SnapshotCaptureEngine
+import com.pantau.cctv.feature.snapshots.SnapshotRepository
+import com.pantau.cctv.feature.snapshots.SnapshotsViewModel
+import com.pantau.cctv.ui.dashboard.DashboardViewModel
 import com.pantau.cctv.ui.shell.AdaptiveShellViewModel
+import androidx.media3.ui.PlayerView
 import java.io.File
 import java.util.concurrent.TimeUnit
 import okhttp3.OkHttpClient
@@ -36,6 +47,10 @@ interface AppContainer {
     val powerMonitor: AndroidDevicePowerMonitor
     val thumbnailDiskCache: ThumbnailDiskCache
     val thumbnailHarvester: StaggeredSequentialHarvester
+    val playerController: SingleActivePlayerController
+    val playerSurfaceHost: PlayerSurfaceHost
+    val snapshotRepository: SnapshotRepository
+    val snapshotCapturer: ActiveFrameSnapshotCapturer
 }
 
 /**
@@ -130,6 +145,45 @@ class DefaultAppContainer(
             logger = logger
         )
     }
+
+    override val playerController: SingleActivePlayerController by lazy {
+        SingleActivePlayerController(
+            context = appContext,
+            baseOkHttpClient = okHttpClient,
+            harvester = thumbnailHarvester,
+            dispatcherProvider = dispatcherProvider,
+            logger = logger
+        )
+    }
+
+    override val playerSurfaceHost: PlayerSurfaceHost by lazy {
+        object : PlayerSurfaceHost {
+            override fun bindView(playerView: PlayerView) = playerController.bindPlayerView(playerView)
+            override fun unbindView(playerView: PlayerView) = playerController.unbindPlayerView(playerView)
+        }
+    }
+
+    override val snapshotRepository: SnapshotRepository by lazy {
+        RoomMediaStoreSnapshotRepository(
+            snapshotRecordDao = database.snapshotRecordDao(),
+            imageStorage = MediaStoreImageStorage(
+                contentResolver = appContext.contentResolver,
+                dispatcherProvider = dispatcherProvider,
+                logger = logger
+            ),
+            dispatcherProvider = dispatcherProvider,
+            logger = logger
+        )
+    }
+
+    override val snapshotCapturer: ActiveFrameSnapshotCapturer by lazy {
+        SnapshotCaptureEngine(
+            playerController = playerController,
+            snapshotRepository = snapshotRepository,
+            dispatcherProvider = dispatcherProvider,
+            logger = logger
+        )
+    }
 }
 
 /**
@@ -148,11 +202,28 @@ class PantauViewModelFactory(
                     cameraRepository = container.cameraRepository
                 ) as T
             }
-            modelClass.isAssignableFrom(com.pantau.cctv.ui.dashboard.DashboardViewModel::class.java) -> {
-                com.pantau.cctv.ui.dashboard.DashboardViewModel(
+            modelClass.isAssignableFrom(DashboardViewModel::class.java) -> {
+                DashboardViewModel(
                     cameraRepository = container.cameraRepository,
                     harvester = container.thumbnailHarvester,
                     powerGuard = container.devicePowerGuard,
+                    dispatcherProvider = container.dispatcherProvider,
+                    logger = container.logger
+                ) as T
+            }
+            modelClass.isAssignableFrom(PlayerViewModel::class.java) -> {
+                PlayerViewModel(
+                    playerController = container.playerController,
+                    cameraRepository = container.cameraRepository,
+                    snapshotCapturer = container.snapshotCapturer,
+                    harvesterSuspendedFlow = container.thumbnailHarvester.playerSuspended,
+                    dispatcherProvider = container.dispatcherProvider,
+                    logger = container.logger
+                ) as T
+            }
+            modelClass.isAssignableFrom(SnapshotsViewModel::class.java) -> {
+                SnapshotsViewModel(
+                    snapshotRepository = container.snapshotRepository,
                     dispatcherProvider = container.dispatcherProvider,
                     logger = container.logger
                 ) as T

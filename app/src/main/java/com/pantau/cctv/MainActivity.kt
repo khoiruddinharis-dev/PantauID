@@ -1,39 +1,162 @@
 package com.pantau.cctv
 
+import android.app.PictureInPictureParams
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
 import android.os.Bundle
+import android.util.Rational
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.compose.material3.windowsizeclass.ExperimentalMaterial3WindowSizeClassApi
 import androidx.compose.material3.windowsizeclass.calculateWindowSizeClass
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import com.pantau.cctv.di.PantauViewModelFactory
+import com.pantau.cctv.feature.player.PlayerEvent
+import com.pantau.cctv.feature.player.PlayerViewModel
+import com.pantau.cctv.feature.snapshots.SnapshotsViewModel
+import com.pantau.cctv.ui.dashboard.DashboardEvent
 import com.pantau.cctv.ui.dashboard.DashboardViewModel
+import com.pantau.cctv.ui.navigation.PantauNavTab
 import com.pantau.cctv.ui.shell.PantauApp
 import com.pantau.cctv.ui.theme.PantauTheme
+import kotlinx.coroutines.launch
 
 /**
- * Single Activity entry point computing [WindowSizeClass] for adaptive tablet/phone layouts.
+ * Single Activity entry point computing [WindowSizeClass], coordinating Picture-in-Picture (PiP),
+ * and releasing the active player deterministically on non-PiP background exits.
  */
 class MainActivity : ComponentActivity() {
 
-    private val dashboardViewModel: DashboardViewModel by viewModels {
-        val app = application as PantauApplication
-        PantauViewModelFactory(app.appContainer)
-    }
+    private val appContainer by lazy { (application as PantauApplication).appContainer }
+    private val viewModelFactory by lazy { PantauViewModelFactory(appContainer) }
+
+    private val dashboardViewModel: DashboardViewModel by viewModels { viewModelFactory }
+    private val playerViewModel: PlayerViewModel by viewModels { viewModelFactory }
+    private val snapshotsViewModel: SnapshotsViewModel by viewModels { viewModelFactory }
+
+    private var isInPipMode by mutableStateOf(false)
 
     @OptIn(ExperimentalMaterial3WindowSizeClassApi::class)
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        isInPipMode = isInPictureInPictureMode
+
+        addOnPictureInPictureModeChangedListener { info ->
+            isInPipMode = info.isInPictureInPictureMode
+        }
+
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                playerViewModel.uiState.collect { playerState ->
+                    updatePipParams(autoEnter = playerState.isVisible && playerState.isPlaying)
+                }
+            }
+        }
+
+        if (savedInstanceState == null) {
+            handleLaunchExtras(intent)
+        }
+
         setContent {
             val windowSizeClass = calculateWindowSizeClass(this)
             PantauTheme {
                 PantauApp(
                     windowSizeClass = windowSizeClass,
-                    viewModel = dashboardViewModel
+                    viewModel = dashboardViewModel,
+                    playerViewModel = playerViewModel,
+                    snapshotsViewModel = snapshotsViewModel,
+                    surfaceHost = appContainer.playerSurfaceHost,
+                    isInPictureInPictureMode = isInPipMode,
+                    onRequestPip = ::requestPictureInPicture
                 )
             }
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleLaunchExtras(intent)
+    }
+
+    override fun onUserLeaveHint() {
+        super.onUserLeaveHint()
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
+            val state = playerViewModel.uiState.value
+            if (state.isVisible && state.isPlaying) {
+                requestPictureInPicture()
+            }
+        }
+    }
+
+    override fun onStop() {
+        super.onStop()
+        if (!isInPictureInPictureMode && !isChangingConfigurations) {
+            appContainer.playerController.pauseOrReleaseOnBackground(inPictureInPictureMode = false)
+        }
+    }
+
+    private fun handleLaunchExtras(launchIntent: Intent?) {
+        val targetCameraId = launchIntent?.getStringExtra(EXTRA_INITIAL_CAMERA_ID)?.trim()
+        if (!targetCameraId.isNullOrEmpty()) {
+            playerViewModel.openCameraById(targetCameraId)
+            return
+        }
+        val targetTab = when (launchIntent?.getStringExtra(EXTRA_INITIAL_TAB)?.lowercase()) {
+            "home" -> PantauNavTab.HOME
+            "monitor" -> PantauNavTab.MONITOR
+            "list" -> PantauNavTab.LIST
+            "snapshots" -> PantauNavTab.SNAPSHOTS
+            "more" -> PantauNavTab.MORE
+            else -> null
+        }
+        if (targetTab != null) {
+            if (playerViewModel.uiState.value.isVisible) {
+                playerViewModel.onEvent(PlayerEvent.ClosePlayer)
+            }
+            dashboardViewModel.onEvent(DashboardEvent.SelectTab(targetTab))
+        }
+    }
+
+    private fun buildPipParams(autoEnter: Boolean): PictureInPictureParams {
+        val builder = PictureInPictureParams.Builder()
+            .setAspectRatio(Rational(16, 9))
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            builder.setAutoEnterEnabled(autoEnter)
+        }
+        return builder.build()
+    }
+
+    private fun updatePipParams(autoEnter: Boolean) {
+        if (!packageManager.hasSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE)) return
+        try {
+            setPictureInPictureParams(buildPipParams(autoEnter))
+        } catch (e: IllegalStateException) {
+            appContainer.logger.warn(TAG, "Unable to update PiP params", e)
+        }
+    }
+
+    private fun requestPictureInPicture() {
+        if (!packageManager.hasSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE)) return
+        try {
+            enterPictureInPictureMode(buildPipParams(autoEnter = true))
+        } catch (e: IllegalStateException) {
+            appContainer.logger.warn(TAG, "PiP entry rejected in current Activity state", e)
+        }
+    }
+
+    companion object {
+        private const val TAG = "MainActivity"
+        const val EXTRA_INITIAL_CAMERA_ID = "initial_camera_id"
+        const val EXTRA_INITIAL_TAB = "initial_tab"
     }
 }

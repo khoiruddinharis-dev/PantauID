@@ -11,6 +11,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStore
+import androidx.media3.ui.PlayerView
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -24,13 +25,24 @@ import com.pantau.cctv.data.remote.CameraCatalogParser
 import com.pantau.cctv.data.remote.CameraHealthChecker
 import com.pantau.cctv.data.repository.CatalogSyncRepository
 import com.pantau.cctv.domain.model.Camera
+import com.pantau.cctv.engine.player.ActivePlayerController
+import com.pantau.cctv.engine.player.PlayerEngineState
+import com.pantau.cctv.engine.player.QualityTier
 import com.pantau.cctv.engine.thumbnail.FrameExtractor
 import com.pantau.cctv.engine.thumbnail.StaggeredSequentialHarvester
 import com.pantau.cctv.engine.thumbnail.ThumbnailDiskCache
 import com.pantau.cctv.engine.thumbnail.ThumbnailExtractionOutcome
+import com.pantau.cctv.feature.player.PlayerSurfaceHost
+import com.pantau.cctv.feature.player.PlayerViewModel
+import com.pantau.cctv.feature.snapshots.ActiveFrameSnapshotCapturer
+import com.pantau.cctv.feature.snapshots.MediaImageStorage
+import com.pantau.cctv.feature.snapshots.RoomMediaStoreSnapshotRepository
+import com.pantau.cctv.feature.snapshots.SnapshotsViewModel
 import com.pantau.cctv.ui.dashboard.DashboardViewModel
 import com.pantau.cctv.ui.theme.PantauTheme
 import java.io.File
+import java.io.OutputStream
+import kotlinx.coroutines.flow.MutableStateFlow
 import okhttp3.OkHttpClient
 import org.junit.After
 import org.junit.Rule
@@ -52,6 +64,7 @@ class AdaptiveBreakpointLayoutTest {
     fun tearDown() {
         stores.forEach { it.clear() }
         harvesters.forEach { it.shutdown() }
+        android.os.SystemClock.sleep(150L)
         databases.forEach { it.close() }
         cacheDirs.forEach { it.deleteRecursively() }
     }
@@ -59,14 +72,17 @@ class AdaptiveBreakpointLayoutTest {
     @OptIn(ExperimentalMaterial3WindowSizeClassApi::class)
     @Test
     fun mediumPortraitWidthShowsFloatingBottomNavBar() {
-        val viewModel = createTestDashboardViewModel("portrait")
+        val harness = createTestHarness("portrait")
         val portraitWindowSize = WindowSizeClass.calculateFromSize(DpSize(711.dp, 1137.dp))
 
         composeRule.setContent {
             PantauTheme {
                 PantauApp(
                     windowSizeClass = portraitWindowSize,
-                    viewModel = viewModel
+                    viewModel = harness.dashboardVm,
+                    playerViewModel = harness.playerVm,
+                    snapshotsViewModel = harness.snapshotsVm,
+                    surfaceHost = harness.surfaceHost
                 )
             }
         }
@@ -78,14 +94,17 @@ class AdaptiveBreakpointLayoutTest {
     @OptIn(ExperimentalMaterial3WindowSizeClassApi::class)
     @Test
     fun expandedLandscapeWidthShowsNavigationRail() {
-        val viewModel = createTestDashboardViewModel("landscape")
+        val harness = createTestHarness("landscape")
         val landscapeWindowSize = WindowSizeClass.calculateFromSize(DpSize(1137.dp, 711.dp))
 
         composeRule.setContent {
             PantauTheme {
                 PantauApp(
                     windowSizeClass = landscapeWindowSize,
-                    viewModel = viewModel
+                    viewModel = harness.dashboardVm,
+                    playerViewModel = harness.playerVm,
+                    snapshotsViewModel = harness.snapshotsVm,
+                    surfaceHost = harness.surfaceHost
                 )
             }
         }
@@ -94,7 +113,14 @@ class AdaptiveBreakpointLayoutTest {
         composeRule.onNodeWithTag("nav_bottom_bar").assertDoesNotExist()
     }
 
-    private fun createTestDashboardViewModel(suffix: String): DashboardViewModel {
+    private data class BreakpointHarness(
+        val dashboardVm: DashboardViewModel,
+        val playerVm: PlayerViewModel,
+        val snapshotsVm: SnapshotsViewModel,
+        val surfaceHost: PlayerSurfaceHost
+    )
+
+    private fun createTestHarness(suffix: String): BreakpointHarness {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val logger = AndroidAppLogger()
         val dispatchers = DefaultDispatcherProvider()
@@ -130,18 +156,68 @@ class AdaptiveBreakpointLayoutTest {
             logger = logger
         ).also { harvesters.add(it) }
 
-        val rawVm = DashboardViewModel(
-            cameraRepository = repo,
-            harvester = harvester,
-            powerGuard = powerGuard,
+        val controller = object : ActivePlayerController {
+            override val state = MutableStateFlow(PlayerEngineState())
+            override fun startSession(camera: Camera, playlist: List<Camera>) = Unit
+            override fun switchCamera(camera: Camera) = Unit
+            override fun selectQuality(tier: QualityTier) = Unit
+            override fun togglePlayPause() = Unit
+            override fun toggleMute() = Unit
+            override fun retry() = Unit
+            override fun pauseOrReleaseOnBackground(inPictureInPictureMode: Boolean) = Unit
+            override fun closeSession() = Unit
+        }
+        val snapshotRepo = RoomMediaStoreSnapshotRepository(
+            snapshotRecordDao = db.snapshotRecordDao(),
+            imageStorage = object : MediaImageStorage {
+                override suspend fun saveJpeg(displayName: String, relativeDirectory: String, writer: (OutputStream) -> Boolean) =
+                    AppResult.Success("content://media/external/images/media/1")
+                override suspend fun deleteUri(contentUri: String) = AppResult.Success(Unit)
+            },
             dispatcherProvider = dispatchers,
             logger = logger
         )
+        val capturer = ActiveFrameSnapshotCapturer {
+            AppResult.Failure(AppError.Validation("Offline test"))
+        }
+
         val store = ViewModelStore().also { stores.add(it) }
         val factory = object : ViewModelProvider.Factory {
             @Suppress("UNCHECKED_CAST")
-            override fun <T : ViewModel> create(modelClass: Class<T>): T = rawVm as T
+            override fun <T : ViewModel> create(modelClass: Class<T>): T = when {
+                modelClass.isAssignableFrom(DashboardViewModel::class.java) -> DashboardViewModel(
+                    cameraRepository = repo,
+                    harvester = harvester,
+                    powerGuard = powerGuard,
+                    dispatcherProvider = dispatchers,
+                    logger = logger
+                ) as T
+                modelClass.isAssignableFrom(PlayerViewModel::class.java) -> PlayerViewModel(
+                    playerController = controller,
+                    cameraRepository = repo,
+                    snapshotCapturer = capturer,
+                    harvesterSuspendedFlow = harvester.playerSuspended,
+                    dispatcherProvider = dispatchers,
+                    logger = logger
+                ) as T
+                modelClass.isAssignableFrom(SnapshotsViewModel::class.java) -> SnapshotsViewModel(
+                    snapshotRepository = snapshotRepo,
+                    dispatcherProvider = dispatchers,
+                    logger = logger
+                ) as T
+                else -> throw IllegalArgumentException("Unknown VM")
+            }
         }
-        return ViewModelProvider(store, factory)[DashboardViewModel::class.java]
+        val surfaceHost = object : PlayerSurfaceHost {
+            override fun bindView(playerView: PlayerView) = Unit
+            override fun unbindView(playerView: PlayerView) = Unit
+        }
+        val provider = ViewModelProvider(store, factory)
+        return BreakpointHarness(
+            dashboardVm = provider[DashboardViewModel::class.java],
+            playerVm = provider[PlayerViewModel::class.java],
+            snapshotsVm = provider[SnapshotsViewModel::class.java],
+            surfaceHost = surfaceHost
+        )
     }
 }

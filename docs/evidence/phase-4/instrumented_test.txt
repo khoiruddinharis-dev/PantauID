@@ -1,0 +1,14 @@
+﻿
+com.pantau.cctv.data.local.PantauDatabaseTest:..
+com.pantau.cctv.engine.thumbnail.ThumbnailHarvesterStressTest:.
+com.pantau.cctv.feature.player.LivePlayerRedmiPadTest:..
+com.pantau.cctv.feature.player.PlayerAndSnapshotsUiTest:..
+com.pantau.cctv.ui.dashboard.DashboardUiTest:..
+com.pantau.cctv.ui.shell.AdaptiveBreakpointLayoutTest:..
+com.pantau.cctv.ui.shell.AdaptiveShellLaunchTest:..
+
+Time: 54,664
+
+OK (13 tests)
+
+

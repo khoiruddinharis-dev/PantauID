@@ -21,10 +21,12 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStore
+import androidx.media3.ui.PlayerView
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.pantau.cctv.core.AndroidAppLogger
+import com.pantau.cctv.core.AppError
 import com.pantau.cctv.core.AppResult
 import com.pantau.cctv.core.DefaultDispatcherProvider
 import com.pantau.cctv.core.power.DevicePowerGuard
@@ -33,14 +35,26 @@ import com.pantau.cctv.data.remote.CameraCatalogParser
 import com.pantau.cctv.data.remote.CameraHealthChecker
 import com.pantau.cctv.data.repository.CatalogSyncRepository
 import com.pantau.cctv.domain.model.Camera
+import com.pantau.cctv.engine.player.ActivePlayerController
+import com.pantau.cctv.engine.player.PlayerEngineState
+import com.pantau.cctv.engine.player.QualityTier
 import com.pantau.cctv.engine.thumbnail.FrameExtractor
 import com.pantau.cctv.engine.thumbnail.StaggeredSequentialHarvester
 import com.pantau.cctv.engine.thumbnail.ThumbnailDiskCache
 import com.pantau.cctv.engine.thumbnail.ThumbnailExtractionOutcome
+import com.pantau.cctv.feature.player.PlayerSurfaceHost
+import com.pantau.cctv.feature.player.PlayerViewModel
+import com.pantau.cctv.feature.snapshots.ActiveFrameSnapshotCapturer
+import com.pantau.cctv.feature.snapshots.MediaImageStorage
+import com.pantau.cctv.feature.snapshots.RoomMediaStoreSnapshotRepository
+import com.pantau.cctv.feature.snapshots.SnapshotsViewModel
 import com.pantau.cctv.ui.shell.PantauApp
 import com.pantau.cctv.ui.theme.PantauTheme
 import java.io.File
 import java.io.FileOutputStream
+import java.io.OutputStream
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.update
 import okhttp3.Interceptor
 import okhttp3.OkHttpClient
 import okhttp3.Protocol
@@ -125,39 +139,114 @@ class DashboardUiTest {
             cooldownMs = 15L
         )
 
-        val rawVm = DashboardViewModel(
-            cameraRepository = repository,
-            harvester = harvester,
-            powerGuard = powerGuard,
+        val playerStateFlow = MutableStateFlow(PlayerEngineState())
+        val controller = object : ActivePlayerController {
+            override val state = playerStateFlow
+            override fun startSession(camera: Camera, playlist: List<Camera>) {
+                playerStateFlow.value = PlayerEngineState(
+                    activeCamera = camera,
+                    playlist = playlist,
+                    isSessionActive = true,
+                    isPlaying = false
+                )
+            }
+            override fun switchCamera(camera: Camera) {
+                playerStateFlow.update { it.copy(activeCamera = camera, isSessionActive = true) }
+            }
+            override fun selectQuality(tier: QualityTier) = Unit
+            override fun togglePlayPause() = Unit
+            override fun toggleMute() = Unit
+            override fun retry() = Unit
+            override fun pauseOrReleaseOnBackground(inPictureInPictureMode: Boolean) = Unit
+            override fun closeSession() {
+                playerStateFlow.value = PlayerEngineState()
+            }
+        }
+        val snapshotRepo = RoomMediaStoreSnapshotRepository(
+            snapshotRecordDao = database.snapshotRecordDao(),
+            imageStorage = object : MediaImageStorage {
+                override suspend fun saveJpeg(displayName: String, relativeDirectory: String, writer: (OutputStream) -> Boolean) =
+                    AppResult.Success("content://media/external/images/media/1")
+                override suspend fun deleteUri(contentUri: String) = AppResult.Success(Unit)
+            },
             dispatcherProvider = dispatchers,
             logger = logger
         )
+        val capturer = ActiveFrameSnapshotCapturer {
+            AppResult.Failure(AppError.Validation("Offline test"))
+        }
+
         viewModelStore = ViewModelStore()
         val factory = object : ViewModelProvider.Factory {
             @Suppress("UNCHECKED_CAST")
-            override fun <T : ViewModel> create(modelClass: Class<T>): T = rawVm as T
+            override fun <T : ViewModel> create(modelClass: Class<T>): T = when {
+                modelClass.isAssignableFrom(DashboardViewModel::class.java) -> DashboardViewModel(
+                    cameraRepository = repository,
+                    harvester = harvester,
+                    powerGuard = powerGuard,
+                    dispatcherProvider = dispatchers,
+                    logger = logger
+                ) as T
+                modelClass.isAssignableFrom(PlayerViewModel::class.java) -> PlayerViewModel(
+                    playerController = controller,
+                    cameraRepository = repository,
+                    snapshotCapturer = capturer,
+                    harvesterSuspendedFlow = harvester.playerSuspended,
+                    dispatcherProvider = dispatchers,
+                    logger = logger
+                ) as T
+                modelClass.isAssignableFrom(SnapshotsViewModel::class.java) -> SnapshotsViewModel(
+                    snapshotRepository = snapshotRepo,
+                    dispatcherProvider = dispatchers,
+                    logger = logger
+                ) as T
+                else -> throw IllegalArgumentException("Unknown VM")
+            }
         }
-        val viewModel = ViewModelProvider(viewModelStore, factory)[DashboardViewModel::class.java]
-        launchApp(context, viewModel)
+        val provider = ViewModelProvider(viewModelStore, factory)
+        val surfaceHost = object : PlayerSurfaceHost {
+            override fun bindView(playerView: PlayerView) = Unit
+            override fun unbindView(playerView: PlayerView) = Unit
+        }
+        launchApp(
+            context = context,
+            viewModel = provider[DashboardViewModel::class.java],
+            playerViewModel = provider[PlayerViewModel::class.java],
+            snapshotsViewModel = provider[SnapshotsViewModel::class.java],
+            surfaceHost = surfaceHost
+        )
     }
 
     @After
     fun tearDown() {
         viewModelStore.clear()
         harvester.shutdown()
+        android.os.SystemClock.sleep(150L)
         database.close()
         cacheDir.deleteRecursively()
     }
 
     @OptIn(ExperimentalMaterial3WindowSizeClassApi::class)
-    private fun launchApp(context: Context, viewModel: DashboardViewModel) {
+    private fun launchApp(
+        context: Context,
+        viewModel: DashboardViewModel,
+        playerViewModel: PlayerViewModel,
+        snapshotsViewModel: SnapshotsViewModel,
+        surfaceHost: PlayerSurfaceHost
+    ) {
         val metrics = context.resources.displayMetrics
         val widthDp = (metrics.widthPixels / metrics.density).dp
         val heightDp = (metrics.heightPixels / metrics.density).dp
         val windowSizeClass = WindowSizeClass.calculateFromSize(DpSize(widthDp, heightDp))
         composeRule.setContent {
             PantauTheme {
-                PantauApp(windowSizeClass = windowSizeClass, viewModel = viewModel)
+                PantauApp(
+                    windowSizeClass = windowSizeClass,
+                    viewModel = viewModel,
+                    playerViewModel = playerViewModel,
+                    snapshotsViewModel = snapshotsViewModel,
+                    surfaceHost = surfaceHost
+                )
             }
         }
         composeRule.waitUntil(timeoutMillis = 5_000L) {
@@ -204,11 +293,13 @@ class DashboardUiTest {
     fun previewWatchHistoryHealthSheetAndRegionNavigationWorkEndToEnd() {
         val firstJogja = seedCameras.first { it.city == "Yogyakarta" }
 
-        // Scroll to Yogyakarta camera card, open Phase 4 preview hook dialog, and mark watch history
+        // Scroll to Yogyakarta camera card, open PlayerScreen (marks watch history), then return cleanly
         composeRule.onNodeWithTag("monitor_grid")
             .performScrollToNode(hasTestTag("camera_card_${firstJogja.id}"))
         composeRule.onNodeWithTag("camera_card_${firstJogja.id}").performClick()
-        composeRule.onNodeWithText("Tutup").assertIsDisplayed().performClick()
+        composeRule.onNodeWithTag("player_screen").assertIsDisplayed()
+        composeRule.onNodeWithTag("player_btn_back").performClick()
+        composeRule.onNodeWithTag("monitor_grid").assertIsDisplayed()
 
         // History top-bar shortcut displays watched camera and clears history cleanly
         composeRule.onNodeWithTag("shortcut_history").performClick()

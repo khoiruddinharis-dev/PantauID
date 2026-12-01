@@ -19,6 +19,7 @@ class PantauApplication : Application() {
 
     override fun onTerminate() {
         if (::appContainer.isInitialized) {
+            appContainer.playerController.closeSession()
             appContainer.thumbnailHarvester.shutdown()
             appContainer.powerMonitor.stop()
         }

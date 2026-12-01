@@ -1,14 +1,11 @@
 package com.pantau.cctv.ui.dashboard
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -37,15 +34,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import coil.compose.AsyncImage
-import coil.request.ImageRequest
-import com.pantau.cctv.domain.model.Camera
-import com.pantau.cctv.engine.thumbnail.ThumbnailEntry
 import com.pantau.cctv.ui.theme.LocalPantauStatusColors
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -155,63 +146,6 @@ fun HealthStatusSheet(
             Spacer(modifier = Modifier.height(14.dp))
         }
     }
-}
-
-@Composable
-fun CameraPreviewDialog(
-    camera: Camera,
-    thumbnail: ThumbnailEntry?,
-    onToggleFavorite: () -> Unit,
-    onDismiss: () -> Unit
-) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(text = camera.name) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                val imagePath = thumbnail?.filePath
-                if (imagePath != null) {
-                    Surface(
-                        shape = RoundedCornerShape(12.dp),
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .aspectRatio(16f / 9f)
-                    ) {
-                        AsyncImage(
-                            model = ImageRequest.Builder(LocalContext.current)
-                                .data("file://$imagePath")
-                                .build(),
-                            contentDescription = camera.name,
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier.fillMaxSize()
-                        )
-                    }
-                }
-                Text("${camera.city}, ${camera.province} · ${camera.protocol.name}")
-                Text(
-                    text = "Koordinat: ${"%.5f".format(camera.latitude)}, ${"%.5f".format(camera.longitude)}",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Text(
-                    text = "Pemutar live YouTube-style (Media3 ExoPlayer) & pemilih kualitas HD+ diaktifkan pada Phase 4.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.primary
-                )
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onToggleFavorite) {
-                Text(if (camera.isFavorite) "Hapus Favorit" else "Tandai Favorit")
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = onDismiss) {
-                Text("Tutup")
-            }
-        }
-    )
 }
 
 @Composable
