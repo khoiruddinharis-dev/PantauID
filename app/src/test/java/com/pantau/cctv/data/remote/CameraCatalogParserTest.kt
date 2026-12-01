@@ -4,6 +4,7 @@ import com.pantau.cctv.core.AppError
 import com.pantau.cctv.core.AppLogger
 import com.pantau.cctv.core.AppResult
 import com.pantau.cctv.domain.model.StreamProtocol
+import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -110,5 +111,27 @@ class CameraCatalogParserTest {
         val corruptResult = parser.parse("{ invalid json :::")
         assertTrue(corruptResult is AppResult.Failure)
         assertTrue((corruptResult as AppResult.Failure).error is AppError.Parse)
+    }
+
+    @Test
+    fun parseBundledV2SeedCatalogAcceptsAllEntriesWithoutSkipping() {
+        val candidates = listOf(
+            File("src/main/assets/catalog_seed.json"),
+            File("app/src/main/assets/catalog_seed.json")
+        )
+        val seedFile = candidates.firstOrNull { it.exists() }
+            ?: error("catalog_seed.json not found from ${File(".").absolutePath}")
+
+        val result = parser.parse(seedFile.readText(Charsets.UTF_8))
+        assertTrue(result is AppResult.Success)
+        val parsed = (result as AppResult.Success).value
+        assertEquals(0, parsed.skippedCount)
+        assertTrue("Expected hundreds of live cameras, got ${parsed.cameras.size}", parsed.cameras.size >= 500)
+        val ids = parsed.cameras.map { it.id }.toSet()
+        assertTrue(ids.contains("qa-mux-bbb"))
+        assertTrue(ids.contains("jogja-1"))
+        assertTrue(ids.contains("jogja-17"))
+        assertTrue(parsed.cameras.any { it.city == "Bandung" })
+        assertTrue(parsed.cameras.all { it.streamUrl.startsWith("https://") })
     }
 }
