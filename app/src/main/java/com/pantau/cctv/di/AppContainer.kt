@@ -8,12 +8,18 @@ import com.pantau.cctv.core.AndroidAppLogger
 import com.pantau.cctv.core.AppLogger
 import com.pantau.cctv.core.DefaultDispatcherProvider
 import com.pantau.cctv.core.DispatcherProvider
+import com.pantau.cctv.core.power.AndroidDevicePowerMonitor
+import com.pantau.cctv.core.power.DevicePowerGuard
 import com.pantau.cctv.data.local.PantauDatabase
 import com.pantau.cctv.data.remote.CameraCatalogParser
 import com.pantau.cctv.data.remote.CameraHealthChecker
 import com.pantau.cctv.data.repository.CatalogSyncRepository
 import com.pantau.cctv.domain.repository.CameraRepository
+import com.pantau.cctv.engine.thumbnail.SingleFrameExtractor
+import com.pantau.cctv.engine.thumbnail.StaggeredSequentialHarvester
+import com.pantau.cctv.engine.thumbnail.ThumbnailDiskCache
 import com.pantau.cctv.ui.shell.AdaptiveShellViewModel
+import java.io.File
 import java.util.concurrent.TimeUnit
 import okhttp3.OkHttpClient
 
@@ -26,6 +32,10 @@ interface AppContainer {
     val okHttpClient: OkHttpClient
     val database: PantauDatabase
     val cameraRepository: CameraRepository
+    val devicePowerGuard: DevicePowerGuard
+    val powerMonitor: AndroidDevicePowerMonitor
+    val thumbnailDiskCache: ThumbnailDiskCache
+    val thumbnailHarvester: StaggeredSequentialHarvester
 }
 
 /**
@@ -78,6 +88,44 @@ class DefaultAppContainer(
                     .bufferedReader(Charsets.UTF_8)
                     .use { it.readText() }
             },
+            dispatcherProvider = dispatcherProvider,
+            logger = logger
+        )
+    }
+
+    override val devicePowerGuard: DevicePowerGuard by lazy {
+        DevicePowerGuard(logger = logger)
+    }
+
+    override val powerMonitor: AndroidDevicePowerMonitor by lazy {
+        AndroidDevicePowerMonitor(
+            context = appContext,
+            powerGuard = devicePowerGuard,
+            logger = logger
+        )
+    }
+
+    override val thumbnailDiskCache: ThumbnailDiskCache by lazy {
+        ThumbnailDiskCache(
+            baseCacheDir = appContext.cacheDir,
+            logger = logger
+        )
+    }
+
+    private val frameExtractor by lazy {
+        SingleFrameExtractor(
+            okHttpClient = okHttpClient,
+            tempDir = File(appContext.cacheDir, "hls_temp"),
+            dispatcherProvider = dispatcherProvider,
+            logger = logger
+        )
+    }
+
+    override val thumbnailHarvester: StaggeredSequentialHarvester by lazy {
+        StaggeredSequentialHarvester(
+            diskCache = thumbnailDiskCache,
+            frameExtractor = frameExtractor,
+            powerGuard = devicePowerGuard,
             dispatcherProvider = dispatcherProvider,
             logger = logger
         )

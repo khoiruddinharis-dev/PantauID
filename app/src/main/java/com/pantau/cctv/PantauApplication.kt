@@ -5,13 +5,23 @@ import com.pantau.cctv.di.AppContainer
 import com.pantau.cctv.di.DefaultAppContainer
 
 /**
- * Application entry point holding the shared [AppContainer].
+ * Application entry point holding the shared [AppContainer] and starting power monitoring.
  */
 class PantauApplication : Application() {
     lateinit var appContainer: AppContainer
 
     override fun onCreate() {
         super.onCreate()
-        appContainer = DefaultAppContainer(this)
+        appContainer = DefaultAppContainer(this).also { container ->
+            container.powerMonitor.start()
+        }
+    }
+
+    override fun onTerminate() {
+        if (::appContainer.isInitialized) {
+            appContainer.thumbnailHarvester.shutdown()
+            appContainer.powerMonitor.stop()
+        }
+        super.onTerminate()
     }
 }
