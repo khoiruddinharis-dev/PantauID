@@ -1,0 +1,142 @@
+package com.pantau.cctv.ui.dashboard
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.History
+import androidx.compose.material.icons.rounded.LocationCity
+import androidx.compose.material.icons.rounded.Star
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.dp
+import com.pantau.cctv.ui.theme.LocalPantauStatusColors
+
+/**
+ * Beranda tab summarizing online/offline metrics, favorites, watch history, and clickable regions.
+ */
+@Composable
+fun HomeScreen(
+    state: DashboardUiState,
+    onEvent: (DashboardEvent) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val statusColors = LocalPantauStatusColors.current
+    val offlineCount = (state.allCamerasCount - state.totalOnlineCount).coerceAtLeast(0)
+
+    LazyColumn(
+        modifier = modifier
+            .fillMaxSize()
+            .testTag("home_screen"),
+        contentPadding = PaddingValues(top = 6.dp, bottom = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        item {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(
+                    text = state.greetingText,
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Text(
+                    text = "Beranda",
+                    style = MaterialTheme.typography.displaySmall,
+                    color = MaterialTheme.colorScheme.onBackground,
+                    modifier = Modifier.testTag("home_title")
+                )
+            }
+        }
+
+        item {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                StatPillCard(
+                    title = "Total CCTV",
+                    value = state.allCamerasCount.toString(),
+                    accent = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.weight(1f)
+                )
+                StatPillCard(
+                    title = "Online",
+                    value = state.totalOnlineCount.toString(),
+                    accent = statusColors.online,
+                    modifier = Modifier.weight(1f)
+                )
+                StatPillCard(
+                    title = "Offline",
+                    value = offlineCount.toString(),
+                    accent = statusColors.offline,
+                    modifier = Modifier.weight(1f)
+                )
+                StatPillCard(
+                    title = "Daerah",
+                    value = state.regions.size.toString(),
+                    accent = MaterialTheme.colorScheme.secondary,
+                    modifier = Modifier.weight(1f)
+                )
+            }
+        }
+
+        item {
+            SectionHeader(title = "Kamera Favorit", icon = Icons.Rounded.Star)
+            Spacer(modifier = Modifier.height(8.dp))
+            if (state.favoriteCameras.isEmpty()) {
+                EmptySectionCard("Ketuk ikon bintang pada kartu kamera di Pantau atau Daftar untuk menyematkan favorit.")
+            } else {
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    items(state.favoriteCameras, key = { it.id }) { cam ->
+                        CameraGridCard(
+                            camera = cam,
+                            thumbnail = state.thumbnails[cam.id],
+                            onCardClick = { onEvent(DashboardEvent.OnCameraSelected(cam)) },
+                            onToggleFavorite = { onEvent(DashboardEvent.ToggleFavorite(cam.id)) },
+                            modifier = Modifier.width(260.dp)
+                        )
+                    }
+                }
+            }
+        }
+
+        item {
+            SectionHeader(title = "Terakhir Dipantau", icon = Icons.Rounded.History)
+            Spacer(modifier = Modifier.height(8.dp))
+            if (state.watchHistory.isEmpty()) {
+                EmptySectionCard("Belum ada riwayat tontonan. Ketuk kartu kamera mana saja untuk memulai.")
+            } else {
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    items(state.watchHistory.take(10), key = { it.id }) { cam ->
+                        RecentWatchTile(
+                            camera = cam,
+                            onClick = { onEvent(DashboardEvent.OnCameraSelected(cam)) }
+                        )
+                    }
+                }
+            }
+        }
+
+        item {
+            SectionHeader(title = "Wilayah Pantauan", icon = Icons.Rounded.LocationCity)
+        }
+
+        items(state.regions, key = { "${it.city}-${it.province}" }) { region ->
+            RegionJumpRow(
+                region = region,
+                onClick = { onEvent(DashboardEvent.OpenCityInMonitor(region.city)) }
+            )
+        }
+    }
+}

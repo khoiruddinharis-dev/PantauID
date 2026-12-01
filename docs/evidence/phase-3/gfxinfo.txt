@@ -1,0 +1,136 @@
+﻿Applications Graphics Acceleration Info:
+Uptime: 8151609 Realtime: 8151609
+
+** Graphics info for pid 29904 [com.pantau.cctv] **
+
+Stats since: 8137237729638ns
+Total frames rendered: 642
+Janky frames: 44 (6.85%)
+Janky frames (legacy): 596 (92.83%)
+50th percentile: 27ms
+90th percentile: 57ms
+95th percentile: 81ms
+99th percentile: 1300ms
+Number Missed Vsync: 16
+Number High input latency: 1197
+Number Slow UI thread: 44
+Number Slow bitmap uploads: 1
+Number Slow issue draw commands: 44
+Number Frame deadline missed: 44
+Number Frame deadline missed (legacy): 43
+HISTOGRAM: 5ms=0 6ms=0 7ms=0 8ms=0 9ms=0 10ms=0 11ms=0 12ms=0 13ms=0 14ms=0 15ms=0 16ms=0 17ms=4 18ms=4 19ms=18 20ms=42 21ms=62 22ms=46 23ms=46 24ms=30 25ms=24 26ms=24 27ms=32 28ms=26 29ms=20 30ms=28 31ms=16 32ms=28 34ms=28 36ms=18 38ms=14 40ms=6 42ms=10 44ms=4 46ms=4 48ms=16 53ms=20 57ms=10 61ms=6 65ms=12 69ms=2 73ms=6 77ms=2 81ms=4 85ms=2 89ms=0 93ms=0 97ms=2 101ms=2 105ms=2 109ms=0 113ms=0 117ms=0 121ms=0 125ms=2 129ms=0 133ms=2 150ms=0 200ms=2 250ms=2 300ms=2 350ms=0 400ms=0 450ms=0 500ms=0 550ms=0 600ms=2 650ms=0 700ms=0 750ms=0 800ms=0 850ms=0 900ms=0 950ms=3 1000ms=0 1050ms=0 1100ms=0 1150ms=0 1200ms=0 1250ms=0 1300ms=2 1350ms=0 1400ms=0 1450ms=3 1500ms=0 1550ms=0 1600ms=0 1650ms=0 1700ms=0 1750ms=0 1800ms=0 1850ms=0 1900ms=0 1950ms=0 2000ms=0 2050ms=0 2100ms=0 2150ms=0 2200ms=0 2250ms=0 2300ms=0 2350ms=0 2400ms=0 2450ms=0 2500ms=0 2550ms=2 2600ms=0 2650ms=0 2700ms=0 2750ms=0 2800ms=0 2850ms=0 2900ms=0 2950ms=0 3000ms=0 3050ms=0 3100ms=0 3150ms=0 3200ms=0 3250ms=0 3300ms=0 3350ms=0 3400ms=0 3450ms=0 3500ms=0 3550ms=0 3600ms=0 3650ms=0 3700ms=0 3750ms=0 3800ms=0 3850ms=0 3900ms=0 3950ms=0 4000ms=0 4050ms=0 4100ms=0 4150ms=0 4200ms=0 4250ms=0 4300ms=0 4350ms=0 4400ms=0 4450ms=0 4500ms=0 4550ms=0 4600ms=0 4650ms=0 4700ms=0 4750ms=0 4800ms=0 4850ms=0 4900ms=0 4950ms=0
+50th gpu percentile: 11ms
+90th gpu percentile: 12ms
+95th gpu percentile: 13ms
+99th gpu percentile: 16ms
+GPU HISTOGRAM: 1ms=0 2ms=0 3ms=0 4ms=0 5ms=3 6ms=4 7ms=8 8ms=38 9ms=39 10ms=186 11ms=288 12ms=22 13ms=24 14ms=12 15ms=10 16ms=4 17ms=2 18ms=2 19ms=0 20ms=0 21ms=0 22ms=0 23ms=0 24ms=0 25ms=0 4950ms=0
+
+Pipeline=Skia (Vulkan)
+Memory policy:
+  Max surface area: 4096000
+  Max resource usage: 589.82MB (x144)
+  Background retention: 50% (altUiHidden = true)
+  GPU Context timeout: 10
+Contexts: 1 (stopped = 0)
+CPU Caches:
+  Glyph Cache: 172.04 KB (1 entry)
+  Glyph Count: 37 
+Total CPU memory usage:
+  176166 bytes, 172.04 KB (0.00 bytes is purgeable)
+
+GPU Caches:
+  Other:
+    Other: 26.98 KB (1 entry)
+    Buffer Object: 2.05 KB (2 entries)
+  Image:
+    Surface: 3.92 MB (77 entries)
+  Scratch:
+    GrVkTextureRenderTarget: 93.75 MB (6 entries)
+    Surface: 2.00 MB (2 entries)
+    Buffer Object: 438.00 KB (26 entries)
+    GrVkImage: 0.00 bytes (85 entries)
+Total GPU memory usage:
+  104988416 bytes, 100.12 MB (361.79 KB is purgeable)
+Detail dimensions: 
+GrVkImage:				0		{50x50}	7
+Surface:				2097152		{2048x1024}	1
+GrVkImage:				0		{54x54}	8
+GrVkImage:				0		{32x32}	2
+GrVkImage:				0		{36x36}	24
+GrVkImage:				0		{47x47}	5
+GrVkImage:				0		{41x41}	20
+GrVkTextureRenderTarget:				16384000		{1600x2560}	6
+GrVkImage:				0		{1600x2560}	6
+GrVkImage:				0		{128x1}	1
+Surface:				128		{128x1}	1
+Buffer Object:				49152		{0x0}	1
+GrVkImage:				0		{2048x1024}	1
+Surface:				691200		{480x360}	5
+GrVkImage:				0		{63x63}	4
+GrVkImage:				0		{8x8}	1
+GrVkImage:				0		{480x270}	1
+GrVkImage:				0		{480x360}	5
+Surface:				518400		{480x270}	1
+Buffer Object:				384		{0x0}	16
+Surface:				2500		{50x50}	7
+Surface:				1024		{32x32}	2
+Surface:				2916		{54x54}	8
+Surface:				1296		{36x36}	24
+Surface:				1681		{41x41}	20
+Surface:				3969		{63x63}	4
+Surface:				64		{8x8}	1
+Buffer Object:				32768		{0x0}	6
+Buffer Object:				180		{0x0}	1
+Buffer Object:				1920		{0x0}	1
+Surface:				2209		{47x47}	5
+Buffer Object:				65536		{0x0}	3
+Total VMA Memory Statistics:
+  VulkanMemoryAllocator.BlockBytes = 2848 KB 
+  VulkanMemoryAllocator.AllocationBytes = 2823 KB 
+  VulkanMemoryAllocator.PercentUsed = 99 percent 
+
+GraphicBufferAllocator buffers:
+            Handle |         Size |     W (Stride) x H | Layers |   Format |      Usage | Requestor
+0xb40000777c21e390 |   675.00 KiB |  480 ( 480) x  360 |      1 |        1 | 0x     100 | AHardwareBuffer pid [29904]
+0xb40000777c21ed30 |   506.25 KiB |  480 ( 480) x  270 |      1 |        1 | 0x     100 | AHardwareBuffer pid [29904]
+0xb40000777c21f830 | 16000.00 KiB | 1600 (1600) x 2560 |      1 |        1 | 0x     b00 | VRI[MainActivity]#1(BLAST Consumer)1
+0xb40000777c226370 |   675.00 KiB |  480 ( 480) x  360 |      1 |        1 | 0x     100 | AHardwareBuffer pid [29904]
+0xb40000777c226d10 | 16000.00 KiB | 1600 (1600) x 2560 |      1 |        1 | 0x     b00 | VRI[MainActivity]#1(BLAST Consumer)1
+0xb40000777c227970 | 16000.00 KiB | 1600 (1600) x 2560 |      1 |        1 | 0x     b00 | VRI[MainActivity]#1(BLAST Consumer)1
+0xb40000777c2285d0 |   675.00 KiB |  480 ( 480) x  360 |      1 |        1 | 0x     100 | AHardwareBuffer pid [29904]
+0xb40000777c22c250 | 16000.00 KiB | 1600 (1600) x 2560 |      1 |        1 | 0x     b00 | VRI[MainActivity]#1(BLAST Consumer)1
+0xb40000777c22c930 | 16000.00 KiB | 1600 (1600) x 2560 |      1 |        1 | 0x     b00 | VRI[MainActivity]#1(BLAST Consumer)1
+0xb40000777c22e090 | 16000.00 KiB | 1600 (1600) x 2560 |      1 |        1 | 0x     b00 | VRI[MainActivity]#1(BLAST Consumer)1
+0xb40000777c22f7f0 |   675.00 KiB |  480 ( 480) x  360 |      1 |        1 | 0x     100 | AHardwareBuffer pid [29904]
+0xb40000777c22f950 |   675.00 KiB |  480 ( 480) x  360 |      1 |        1 | 0x     100 | AHardwareBuffer pid [29904]
+Total allocated by GraphicBufferAllocator (estimate): 99881.25 KB
+Imported gralloc buffers:
++ name:VRI[MainActivity]#1(BLAST Consumer)1, id:6493990553841, size:16000.00KiB, w/h:1600x2560, usage: 0xb00, req fmt:1, fourcc/mod:875708993/0, dataspace: 0x8810000, compressed: false
++ name:VRI[MainActivity]#1(BLAST Consumer)1, id:6493990553840, size:16000.00KiB, w/h:1600x2560, usage: 0xb00, req fmt:1, fourcc/mod:875708993/0, dataspace: 0x8810000, compressed: false
++ name:VRI[MainActivity]#1(BLAST Consumer)1, id:6493990553839, size:16000.00KiB, w/h:1600x2560, usage: 0xb00, req fmt:1, fourcc/mod:875708993/0, dataspace: 0x8810000, compressed: false
++ name:VRI[MainActivity]#1(BLAST Consumer)1, id:6493990553838, size:16000.00KiB, w/h:1600x2560, usage: 0xb00, req fmt:1, fourcc/mod:875708993/0, dataspace: 0x8810000, compressed: false
++ name:VRI[MainActivity]#1(BLAST Consumer)1, id:6493990553837, size:16000.00KiB, w/h:1600x2560, usage: 0xb00, req fmt:1, fourcc/mod:875708993/0, dataspace: 0x8810000, compressed: false
++ name:VRI[MainActivity]#1(BLAST Consumer)1, id:6493990553836, size:16000.00KiB, w/h:1600x2560, usage: 0xb00, req fmt:1, fourcc/mod:875708993/0, dataspace: 0x8810000, compressed: false
++ name:AHardwareBuffer pid [29904], id:6493990553817, size:675.00KiB, w/h:480x360, usage: 0x100, req fmt:1, fourcc/mod:875708993/0, dataspace: 0x0, compressed: false
++ name:AHardwareBuffer pid [29904], id:6493990553812, size:675.00KiB, w/h:480x360, usage: 0x100, req fmt:1, fourcc/mod:875708993/0, dataspace: 0x0, compressed: false
++ name:AHardwareBuffer pid [29904], id:6493990553807, size:675.00KiB, w/h:480x360, usage: 0x100, req fmt:1, fourcc/mod:875708993/0, dataspace: 0x0, compressed: false
++ name:AHardwareBuffer pid [29904], id:6493990553797, size:506.25KiB, w/h:480x270, usage: 0x100, req fmt:1, fourcc/mod:875708993/0, dataspace: 0x0, compressed: false
++ name:AHardwareBuffer pid [29904], id:6493990553796, size:675.00KiB, w/h:480x360, usage: 0x100, req fmt:1, fourcc/mod:875708993/0, dataspace: 0x0, compressed: false
++ name:AHardwareBuffer pid [29904], id:6493990553802, size:675.00KiB, w/h:480x360, usage: 0x100, req fmt:1, fourcc/mod:875708993/0, dataspace: 0x0, compressed: false
+Total imported by gralloc: 99881.25KiB
+
+Profile data in ms:
+
+	com.pantau.cctv/com.pantau.cctv.MainActivity/android.view.ViewRootImpl@18dc3ce (visibility=0)
+View hierarchy:
+
+  com.pantau.cctv/com.pantau.cctv.MainActivity/android.view.ViewRootImpl@18dc3ce
+  7 views, 13,03 kB of render nodes
+
+
+  Dynamic VRI BBQ Log.  render_draw: false  hdr_dimmer: false  blur_blend: false  hwui_window_decor: false  sync_barrier: false
+
+Total ViewRootImpl   : 1
+Total attached Views : 7
+Total RenderNode     : 13,03 kB (used) / 37,09 kB (capacity)
+

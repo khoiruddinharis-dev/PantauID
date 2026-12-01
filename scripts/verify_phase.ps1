@@ -311,7 +311,7 @@ try {
     Invoke-Adb -AdbPath $Adb -Serial $TargetSerial -Arguments @("shell", "wm", "user-rotation", "lock", "0") | Out-Null
     $launchRes = Invoke-Adb -AdbPath $Adb -Serial $TargetSerial -Arguments @("shell", "am", "start", "-W", "-n", "$PackageName/.MainActivity")
     Write-Host ($launchRes.Output -join "`n")
-    Start-Sleep -Seconds 3
+    Start-Sleep -Seconds 7
 
     $appPid = ((Invoke-Adb -AdbPath $Adb -Serial $TargetSerial -Arguments @("shell", "pidof", $PackageName) -AllowNonZero).Output -join "").Trim()
     if (-not $appPid) {

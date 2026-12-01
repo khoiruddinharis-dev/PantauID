@@ -148,6 +148,15 @@ class PantauViewModelFactory(
                     cameraRepository = container.cameraRepository
                 ) as T
             }
+            modelClass.isAssignableFrom(com.pantau.cctv.ui.dashboard.DashboardViewModel::class.java) -> {
+                com.pantau.cctv.ui.dashboard.DashboardViewModel(
+                    cameraRepository = container.cameraRepository,
+                    harvester = container.thumbnailHarvester,
+                    powerGuard = container.devicePowerGuard,
+                    dispatcherProvider = container.dispatcherProvider,
+                    logger = container.logger
+                ) as T
+            }
             else -> throw IllegalArgumentException("Unknown ViewModel class: ${modelClass.name}")
         }
     }

@@ -1,0 +1,12 @@
+﻿
+com.pantau.cctv.data.local.PantauDatabaseTest:..
+com.pantau.cctv.engine.thumbnail.ThumbnailHarvesterStressTest:.
+com.pantau.cctv.ui.dashboard.DashboardUiTest:..
+com.pantau.cctv.ui.shell.AdaptiveBreakpointLayoutTest:..
+com.pantau.cctv.ui.shell.AdaptiveShellLaunchTest:..
+
+Time: 34,073
+
+OK (9 tests)
+
+

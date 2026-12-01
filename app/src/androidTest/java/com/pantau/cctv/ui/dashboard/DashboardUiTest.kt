@@ -1,0 +1,258 @@
+package com.pantau.cctv.ui.dashboard
+
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.Color
+import androidx.compose.material3.windowsizeclass.ExperimentalMaterial3WindowSizeClassApi
+import androidx.compose.material3.windowsizeclass.WindowSizeClass
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertTextContains
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.ViewModelStore
+import androidx.room.Room
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.pantau.cctv.core.AndroidAppLogger
+import com.pantau.cctv.core.AppResult
+import com.pantau.cctv.core.DefaultDispatcherProvider
+import com.pantau.cctv.core.power.DevicePowerGuard
+import com.pantau.cctv.data.local.PantauDatabase
+import com.pantau.cctv.data.remote.CameraCatalogParser
+import com.pantau.cctv.data.remote.CameraHealthChecker
+import com.pantau.cctv.data.repository.CatalogSyncRepository
+import com.pantau.cctv.domain.model.Camera
+import com.pantau.cctv.engine.thumbnail.FrameExtractor
+import com.pantau.cctv.engine.thumbnail.StaggeredSequentialHarvester
+import com.pantau.cctv.engine.thumbnail.ThumbnailDiskCache
+import com.pantau.cctv.engine.thumbnail.ThumbnailExtractionOutcome
+import com.pantau.cctv.ui.shell.PantauApp
+import com.pantau.cctv.ui.theme.PantauTheme
+import java.io.File
+import java.io.FileOutputStream
+import okhttp3.Interceptor
+import okhttp3.OkHttpClient
+import okhttp3.Protocol
+import okhttp3.Response
+import okhttp3.ResponseBody.Companion.toResponseBody
+import org.junit.After
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+@RunWith(AndroidJUnit4::class)
+class DashboardUiTest {
+
+    @get:Rule
+    val composeRule = createComposeRule()
+
+    private lateinit var database: PantauDatabase
+    private lateinit var harvester: StaggeredSequentialHarvester
+    private lateinit var viewModelStore: ViewModelStore
+    private lateinit var cacheDir: File
+    private lateinit var seedCameras: List<Camera>
+
+    @Before
+    fun setUp() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val logger = AndroidAppLogger()
+        val dispatchers = DefaultDispatcherProvider()
+        val seedJson = context.assets.open("catalog_seed.json")
+            .bufferedReader(Charsets.UTF_8)
+            .use { it.readText() }
+        val parser = CameraCatalogParser(logger)
+        val parsed = parser.parse(seedJson) as AppResult.Success
+        seedCameras = parsed.value.cameras
+
+        database = Room.inMemoryDatabaseBuilder(context, PantauDatabase::class.java).build()
+        val offlineClient = OkHttpClient.Builder()
+            .addInterceptor(Interceptor { chain ->
+                Response.Builder()
+                    .request(chain.request())
+                    .protocol(Protocol.HTTP_1_1)
+                    .code(200)
+                    .message("OK")
+                    .body("".toResponseBody(null))
+                    .build()
+            })
+            .build()
+
+        val repository = CatalogSyncRepository(
+            cameraDao = database.cameraDao(),
+            catalogParser = parser,
+            healthChecker = CameraHealthChecker(offlineClient, dispatchers, logger),
+            okHttpClient = offlineClient,
+            seedJsonProvider = { seedJson },
+            dispatcherProvider = dispatchers,
+            logger = logger
+        )
+
+        cacheDir = File(context.cacheDir, "dashboard_ui_test_${System.nanoTime()}").apply { mkdirs() }
+        val powerGuard = DevicePowerGuard(logger)
+        harvester = StaggeredSequentialHarvester(
+            diskCache = ThumbnailDiskCache(cacheDir, logger),
+            frameExtractor = object : FrameExtractor {
+                override suspend fun extractToWebp(
+                    camera: Camera,
+                    targetFile: File
+                ): AppResult<ThumbnailExtractionOutcome> {
+                    targetFile.parentFile?.mkdirs()
+                    writeSampleWebp(targetFile)
+                    return AppResult.Success(
+                        ThumbnailExtractionOutcome(
+                            filePath = targetFile.absolutePath,
+                            updatedAtEpochMs = System.currentTimeMillis(),
+                            byteCount = targetFile.length()
+                        )
+                    )
+                }
+            },
+            powerGuard = powerGuard,
+            dispatcherProvider = dispatchers,
+            logger = logger,
+            cooldownMs = 15L
+        )
+
+        val rawVm = DashboardViewModel(
+            cameraRepository = repository,
+            harvester = harvester,
+            powerGuard = powerGuard,
+            dispatcherProvider = dispatchers,
+            logger = logger
+        )
+        viewModelStore = ViewModelStore()
+        val factory = object : ViewModelProvider.Factory {
+            @Suppress("UNCHECKED_CAST")
+            override fun <T : ViewModel> create(modelClass: Class<T>): T = rawVm as T
+        }
+        val viewModel = ViewModelProvider(viewModelStore, factory)[DashboardViewModel::class.java]
+        launchApp(context, viewModel)
+    }
+
+    @After
+    fun tearDown() {
+        viewModelStore.clear()
+        harvester.shutdown()
+        database.close()
+        cacheDir.deleteRecursively()
+    }
+
+    @OptIn(ExperimentalMaterial3WindowSizeClassApi::class)
+    private fun launchApp(context: Context, viewModel: DashboardViewModel) {
+        val metrics = context.resources.displayMetrics
+        val widthDp = (metrics.widthPixels / metrics.density).dp
+        val heightDp = (metrics.heightPixels / metrics.density).dp
+        val windowSizeClass = WindowSizeClass.calculateFromSize(DpSize(widthDp, heightDp))
+        composeRule.setContent {
+            PantauTheme {
+                PantauApp(windowSizeClass = windowSizeClass, viewModel = viewModel)
+            }
+        }
+        composeRule.waitUntil(timeoutMillis = 5_000L) {
+            composeRule.onAllNodesWithTag("chip_city_yogyakarta").fetchSemanticsNodes().isNotEmpty()
+        }
+    }
+
+    @Test
+    fun monitorScreenFiltersByCitySearchScrollsAndTogglesFavorite() {
+        val firstJogja = seedCameras.first { it.city == "Yogyakarta" }
+        val firstBandung = seedCameras.first { it.city == "Bandung" }
+        val lastCamera = seedCameras.last()
+
+        composeRule.onNodeWithTag("camera_region_summary")
+            .assertTextContains("${seedCameras.size} kamera", substring = true)
+
+        // Filter to Yogyakarta
+        composeRule.onNodeWithTag("chip_city_yogyakarta").performClick()
+        composeRule.waitUntil(5_000L) {
+            composeRule.onAllNodesWithTag("camera_card_${firstBandung.id}").fetchSemanticsNodes().isEmpty()
+        }
+        composeRule.onNodeWithTag("camera_card_${firstJogja.id}").assertIsDisplayed()
+
+        // Clear city filter and search for Bandung camera name
+        composeRule.onNodeWithTag("chip_city_all").performClick()
+        composeRule.onNodeWithTag("search_camera_input").performTextInput(firstBandung.name)
+        composeRule.waitUntil(5_000L) {
+            composeRule.onAllNodesWithTag("camera_card_${firstBandung.id}").fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithTag("camera_card_${firstBandung.id}").assertIsDisplayed()
+
+        composeRule.onNodeWithTag("search_camera_input").performTextReplacement("")
+        composeRule.onNodeWithTag("chip_hide_offline").performClick()
+        composeRule.onNodeWithTag("chip_hide_offline").performClick()
+
+        // Scroll grid smoothly to last item and toggle favorite
+        composeRule.onNodeWithTag("monitor_grid")
+            .performScrollToNode(hasTestTag("camera_card_${lastCamera.id}"))
+        composeRule.onNodeWithTag("camera_card_${lastCamera.id}").assertIsDisplayed()
+        composeRule.onNodeWithTag("favorite_btn_${lastCamera.id}").performClick()
+    }
+
+    @Test
+    fun previewWatchHistoryHealthSheetAndRegionNavigationWorkEndToEnd() {
+        val firstJogja = seedCameras.first { it.city == "Yogyakarta" }
+
+        // Scroll to Yogyakarta camera card, open Phase 4 preview hook dialog, and mark watch history
+        composeRule.onNodeWithTag("monitor_grid")
+            .performScrollToNode(hasTestTag("camera_card_${firstJogja.id}"))
+        composeRule.onNodeWithTag("camera_card_${firstJogja.id}").performClick()
+        composeRule.onNodeWithText("Tutup").assertIsDisplayed().performClick()
+
+        // History top-bar shortcut displays watched camera and clears history cleanly
+        composeRule.onNodeWithTag("shortcut_history").performClick()
+        composeRule.onNodeWithTag("sheet_watch_history").assertIsDisplayed()
+        composeRule.onNodeWithTag("history_item_${firstJogja.id}").assertIsDisplayed()
+        composeRule.onNodeWithTag("btn_clear_history").performClick()
+        composeRule.waitUntil(5_000L) {
+            composeRule.onAllNodesWithTag("btn_clear_history").fetchSemanticsNodes().isEmpty()
+        }
+        composeRule.onNodeWithTag("btn_close_history_sheet").performClick()
+
+        // Health top-bar shortcut displays region stats and triggers server re-check
+        composeRule.onNodeWithTag("shortcut_health").performClick()
+        composeRule.onNodeWithTag("sheet_health_status").assertIsDisplayed()
+        composeRule.onNodeWithTag("btn_recheck_all_servers").performClick()
+        composeRule.waitUntil(5_000L) {
+            composeRule.onAllNodesWithTag("status_message_banner").fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithTag("btn_close_health_sheet").performClick()
+
+        // Beranda region row jumps straight into Monitor filtered to Yogyakarta
+        composeRule.onNodeWithTag("nav_tab_home").performClick()
+        composeRule.onNodeWithTag("home_screen").assertIsDisplayed()
+        composeRule.onNodeWithTag("monitor_grid").assertDoesNotExist()
+        composeRule.onNodeWithTag("home_screen")
+            .performScrollToNode(hasTestTag("home_region_yogyakarta"))
+        composeRule.onNodeWithTag("home_region_yogyakarta").performClick()
+        composeRule.onNodeWithTag("monitor_grid").assertIsDisplayed()
+
+        // Daftar tab renders grouped directory
+        composeRule.onNodeWithTag("nav_tab_list").performClick()
+        composeRule.onNodeWithTag("directory_list_screen").assertIsDisplayed()
+    }
+
+    @Suppress("DEPRECATION")
+    private fun writeSampleWebp(targetFile: File) {
+        val bmp = Bitmap.createBitmap(16, 9, Bitmap.Config.ARGB_8888)
+        bmp.eraseColor(Color.DKGRAY)
+        try {
+            FileOutputStream(targetFile).use { out ->
+                bmp.compress(Bitmap.CompressFormat.WEBP, 80, out)
+            }
+        } finally {
+            bmp.recycle()
+        }
+    }
+}

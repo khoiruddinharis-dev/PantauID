@@ -8,7 +8,7 @@ import androidx.activity.viewModels
 import androidx.compose.material3.windowsizeclass.ExperimentalMaterial3WindowSizeClassApi
 import androidx.compose.material3.windowsizeclass.calculateWindowSizeClass
 import com.pantau.cctv.di.PantauViewModelFactory
-import com.pantau.cctv.ui.shell.AdaptiveShellViewModel
+import com.pantau.cctv.ui.dashboard.DashboardViewModel
 import com.pantau.cctv.ui.shell.PantauApp
 import com.pantau.cctv.ui.theme.PantauTheme
 
@@ -17,7 +17,7 @@ import com.pantau.cctv.ui.theme.PantauTheme
  */
 class MainActivity : ComponentActivity() {
 
-    private val shellViewModel: AdaptiveShellViewModel by viewModels {
+    private val dashboardViewModel: DashboardViewModel by viewModels {
         val app = application as PantauApplication
         PantauViewModelFactory(app.appContainer)
     }
@@ -31,7 +31,7 @@ class MainActivity : ComponentActivity() {
             PantauTheme {
                 PantauApp(
                     windowSizeClass = windowSizeClass,
-                    viewModel = shellViewModel
+                    viewModel = dashboardViewModel
                 )
             }
         }

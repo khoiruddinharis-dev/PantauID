@@ -45,9 +45,12 @@ class AdaptiveShellLaunchTest {
 
         composeRule.onNodeWithTag("density_option_auto").performClick()
 
-        // Navigate across tabs and return cleanly to Monitor tab
+        // Navigate across Beranda, Daftar, Lainnya and return cleanly to Monitor tab
+        composeRule.onNodeWithTag("nav_tab_home").performClick()
+        composeRule.onNodeWithTag("home_screen").assertIsDisplayed()
+
         composeRule.onNodeWithTag("nav_tab_list").performClick()
-        composeRule.onNodeWithTag("tab_foundation_list").assertIsDisplayed()
+        composeRule.onNodeWithTag("directory_list_screen").assertIsDisplayed()
 
         composeRule.onNodeWithTag("nav_tab_more").performClick()
         composeRule.onNodeWithTag("tab_foundation_more").assertIsDisplayed()
