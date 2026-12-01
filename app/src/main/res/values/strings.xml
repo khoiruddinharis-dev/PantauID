@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">PantauID</string>
+    <string name="nav_home">Beranda</string>
+    <string name="nav_monitor">Pantau</string>
+    <string name="nav_list">Daftar</string>
+    <string name="nav_snapshots">Jepretan</string>
+    <string name="nav_more">Lainnya</string>
+    <string name="quick_route_map">Peta Rute</string>
+    <string name="quick_history">Riwayat</string>
+    <string name="quick_health">Kesehatan</string>
+</resources>

@@ -1,0 +1,10 @@
+﻿
+com.pantau.cctv.data.local.PantauDatabaseTest:..
+com.pantau.cctv.ui.shell.AdaptiveBreakpointLayoutTest:..
+com.pantau.cctv.ui.shell.AdaptiveShellLaunchTest:..
+
+Time: 14,588
+
+OK (6 tests)
+
+
