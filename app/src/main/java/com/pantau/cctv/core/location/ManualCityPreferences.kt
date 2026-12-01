@@ -3,11 +3,9 @@ package com.pantau.cctv.core.location
 import android.content.Context
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
-import androidx.datastore.preferences.preferencesDataStore
+import com.pantau.cctv.data.local.pantauSettingsDataStore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
-
-private val Context.pantauSettingsStore by preferencesDataStore(name = "pantau_settings")
 
 interface ManualCityPreferences {
     val manualCityFlow: Flow<String?>
@@ -21,7 +19,7 @@ class DataStoreManualCityPreferences(
     context: Context
 ) : ManualCityPreferences {
 
-    private val dataStore = context.applicationContext.pantauSettingsStore
+    private val dataStore = context.applicationContext.pantauSettingsDataStore
 
     override val manualCityFlow: Flow<String?> = dataStore.data.map { prefs ->
         prefs[KEY_MANUAL_CITY_OVERRIDE]

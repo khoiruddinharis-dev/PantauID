@@ -259,5 +259,25 @@ internal fun MapRouteControlPanel(
                 )
             }
         }
+
+        if (state.savedRoutes.isNotEmpty()) {
+            item {
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = "Rute Harian Tersimpan (${state.savedRoutes.size})",
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.testTag("map_saved_routes_header")
+                )
+            }
+            items(state.savedRoutes, key = { "saved_${it.id}" }) { saved ->
+                SavedRouteCardRow(
+                    route = saved,
+                    tagPrefix = "map_saved_route",
+                    onOpen = { onEvent(MapRouteEvent.OpenSavedRoute(saved)) },
+                    onDelete = { onEvent(MapRouteEvent.DeleteSavedRoute(saved.id)) }
+                )
+            }
+        }
     }
 }

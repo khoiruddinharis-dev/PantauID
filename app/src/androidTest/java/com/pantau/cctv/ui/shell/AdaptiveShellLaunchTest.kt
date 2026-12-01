@@ -53,7 +53,7 @@ class AdaptiveShellLaunchTest {
         composeRule.onNodeWithTag("directory_list_screen").assertIsDisplayed()
 
         composeRule.onNodeWithTag("nav_tab_more").performClick()
-        composeRule.onNodeWithTag("tab_foundation_more").assertIsDisplayed()
+        composeRule.onNodeWithTag("settings_screen").assertIsDisplayed()
 
         composeRule.onNodeWithTag("nav_tab_monitor").performClick()
         composeRule.onNodeWithTag("pantau_title").assertIsDisplayed()

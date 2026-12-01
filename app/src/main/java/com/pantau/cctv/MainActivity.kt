@@ -10,20 +10,24 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.windowsizeclass.ExperimentalMaterial3WindowSizeClassApi
 import androidx.compose.material3.windowsizeclass.calculateWindowSizeClass
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import com.pantau.cctv.di.PantauViewModelFactory
+import com.pantau.cctv.domain.settings.AppThemeMode
 import com.pantau.cctv.feature.maproute.DefaultPresetCorridors
 import com.pantau.cctv.feature.maproute.MapRouteEvent
 import com.pantau.cctv.feature.maproute.MapRouteViewModel
 import com.pantau.cctv.feature.player.PlayerEvent
 import com.pantau.cctv.feature.player.PlayerViewModel
+import com.pantau.cctv.feature.settings.SettingsViewModel
 import com.pantau.cctv.feature.snapshots.SnapshotsViewModel
 import com.pantau.cctv.ui.dashboard.DashboardEvent
 import com.pantau.cctv.ui.dashboard.DashboardViewModel
@@ -45,6 +49,7 @@ class MainActivity : ComponentActivity() {
     private val playerViewModel: PlayerViewModel by viewModels { viewModelFactory }
     private val snapshotsViewModel: SnapshotsViewModel by viewModels { viewModelFactory }
     private val mapRouteViewModel: MapRouteViewModel by viewModels { viewModelFactory }
+    private val settingsViewModel: SettingsViewModel by viewModels { viewModelFactory }
 
     private var isInPipMode by mutableStateOf(false)
 
@@ -72,13 +77,20 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             val windowSizeClass = calculateWindowSizeClass(this)
-            PantauTheme {
+            val settingsState by settingsViewModel.uiState.collectAsStateWithLifecycle()
+            val darkTheme = when (settingsState.settings.themeMode) {
+                AppThemeMode.SYSTEM -> isSystemInDarkTheme()
+                AppThemeMode.LIGHT -> false
+                AppThemeMode.DARK -> true
+            }
+            PantauTheme(darkTheme = darkTheme) {
                 PantauApp(
                     windowSizeClass = windowSizeClass,
                     viewModel = dashboardViewModel,
                     playerViewModel = playerViewModel,
                     snapshotsViewModel = snapshotsViewModel,
                     mapRouteViewModel = mapRouteViewModel,
+                    settingsViewModel = settingsViewModel,
                     surfaceHost = appContainer.playerSurfaceHost,
                     isInPictureInPictureMode = isInPipMode,
                     onRequestPip = ::requestPictureInPicture

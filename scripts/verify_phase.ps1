@@ -372,6 +372,28 @@ try {
         Write-Host "Captured Map Route Portrait -> $mPortPath ($($mPortMeta.Width)x$($mPortMeta.Height))"
     }
 
+    if ($PhaseName -eq "phase-6") {
+        Write-Host "Capturing Phase 6 Settings & Home Saved Commutes screenshots..."
+        Invoke-Adb -AdbPath $Adb -Serial $TargetSerial -Arguments @("shell", "am", "start", "-W", "-n", "$PackageName/.MainActivity", "--es", "initial_tab", "more") | Out-Null
+        Start-Sleep -Seconds 4
+        $sLandPath = Join-Path $EvidenceDir "settings_landscape.png"
+        $sLandMeta = Invoke-AdbScreencap -AdbPath $Adb -Serial $TargetSerial -OutputPath $sLandPath
+        Write-Host "Captured Settings Landscape -> $sLandPath ($($sLandMeta.Width)x$($sLandMeta.Height))"
+
+        Invoke-Adb -AdbPath $Adb -Serial $TargetSerial -Arguments @("shell", "wm", "user-rotation", "lock", "0") | Out-Null
+        Start-Sleep -Seconds 3
+        $sPortPath = Join-Path $EvidenceDir "settings_portrait.png"
+        $sPortMeta = Invoke-AdbScreencap -AdbPath $Adb -Serial $TargetSerial -OutputPath $sPortPath
+        Write-Host "Captured Settings Portrait -> $sPortPath ($($sPortMeta.Width)x$($sPortMeta.Height))"
+
+        Invoke-Adb -AdbPath $Adb -Serial $TargetSerial -Arguments @("shell", "wm", "user-rotation", "lock", "1") | Out-Null
+        Invoke-Adb -AdbPath $Adb -Serial $TargetSerial -Arguments @("shell", "am", "start", "-W", "-n", "$PackageName/.MainActivity", "--es", "initial_tab", "home") | Out-Null
+        Start-Sleep -Seconds 3
+        $hSavedPath = Join-Path $EvidenceDir "home_saved_commutes.png"
+        $hSavedMeta = Invoke-AdbScreencap -AdbPath $Adb -Serial $TargetSerial -OutputPath $hSavedPath
+        Write-Host "Captured Home Saved Commutes -> $hSavedPath ($($hSavedMeta.Width)x$($hSavedMeta.Height))"
+    }
+
     # Restore orientation settings cleanly
     Invoke-Adb -AdbPath $Adb -Serial $TargetSerial -Arguments @("shell", "wm", "user-rotation", "free") | Out-Null
 

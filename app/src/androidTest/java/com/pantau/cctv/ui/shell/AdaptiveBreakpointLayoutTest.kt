@@ -29,6 +29,7 @@ import com.pantau.cctv.data.local.PantauDatabase
 import com.pantau.cctv.data.remote.CameraCatalogParser
 import com.pantau.cctv.data.remote.CameraHealthChecker
 import com.pantau.cctv.data.repository.CatalogSyncRepository
+import com.pantau.cctv.data.repository.InMemoryAppSettingsRepository
 import com.pantau.cctv.domain.model.Camera
 import com.pantau.cctv.domain.model.SavedRoute
 import com.pantau.cctv.engine.player.ActivePlayerController
@@ -44,6 +45,7 @@ import com.pantau.cctv.feature.maproute.RoutePathResult
 import com.pantau.cctv.feature.maproute.RoutingRepository
 import com.pantau.cctv.feature.player.PlayerSurfaceHost
 import com.pantau.cctv.feature.player.PlayerViewModel
+import com.pantau.cctv.feature.settings.SettingsViewModel
 import com.pantau.cctv.feature.snapshots.ActiveFrameSnapshotCapturer
 import com.pantau.cctv.feature.snapshots.MediaImageStorage
 import com.pantau.cctv.feature.snapshots.RoomMediaStoreSnapshotRepository
@@ -94,6 +96,7 @@ class AdaptiveBreakpointLayoutTest {
                     playerViewModel = harness.playerVm,
                     snapshotsViewModel = harness.snapshotsVm,
                     mapRouteViewModel = harness.mapRouteVm,
+                    settingsViewModel = harness.settingsVm,
                     surfaceHost = harness.surfaceHost
                 )
             }
@@ -117,6 +120,7 @@ class AdaptiveBreakpointLayoutTest {
                     playerViewModel = harness.playerVm,
                     snapshotsViewModel = harness.snapshotsVm,
                     mapRouteViewModel = harness.mapRouteVm,
+                    settingsViewModel = harness.settingsVm,
                     surfaceHost = harness.surfaceHost
                 )
             }
@@ -131,6 +135,7 @@ class AdaptiveBreakpointLayoutTest {
         val playerVm: PlayerViewModel,
         val snapshotsVm: SnapshotsViewModel,
         val mapRouteVm: MapRouteViewModel,
+        val settingsVm: SettingsViewModel,
         val surfaceHost: PlayerSurfaceHost
     )
 
@@ -142,10 +147,11 @@ class AdaptiveBreakpointLayoutTest {
             databases.add(it)
         }
         val okHttp = OkHttpClient()
+        val healthChecker = CameraHealthChecker(okHttp, dispatchers, logger)
         val repo = CatalogSyncRepository(
             cameraDao = db.cameraDao(),
             catalogParser = CameraCatalogParser(logger),
-            healthChecker = CameraHealthChecker(okHttp, dispatchers, logger),
+            healthChecker = healthChecker,
             okHttpClient = okHttp,
             seedJsonProvider = { "[]" },
             dispatcherProvider = dispatchers,
@@ -156,8 +162,9 @@ class AdaptiveBreakpointLayoutTest {
             cacheDirs.add(it)
         }
         val powerGuard = DevicePowerGuard(logger)
+        val diskCache = ThumbnailDiskCache(cacheDir, logger)
         val harvester = StaggeredSequentialHarvester(
-            diskCache = ThumbnailDiskCache(cacheDir, logger),
+            diskCache = diskCache,
             frameExtractor = object : FrameExtractor {
                 override suspend fun extractToWebp(
                     camera: Camera,
@@ -172,7 +179,7 @@ class AdaptiveBreakpointLayoutTest {
 
         val controller = object : ActivePlayerController {
             override val state = MutableStateFlow(PlayerEngineState())
-            override fun startSession(camera: Camera, playlist: List<Camera>) = Unit
+            override fun startSession(camera: Camera, playlist: List<Camera>, initialQuality: QualityTier) = Unit
             override fun switchCamera(camera: Camera) = Unit
             override fun selectQuality(tier: QualityTier) = Unit
             override fun togglePlayPause() = Unit
@@ -250,6 +257,15 @@ class AdaptiveBreakpointLayoutTest {
                     dispatcherProvider = dispatchers,
                     logger = logger
                 ) as T
+                modelClass.isAssignableFrom(SettingsViewModel::class.java) -> SettingsViewModel(
+                    settingsRepository = InMemoryAppSettingsRepository(),
+                    cameraRepository = repo,
+                    healthChecker = healthChecker,
+                    thumbnailDiskCache = diskCache,
+                    thumbnailHarvester = harvester,
+                    dispatcherProvider = dispatchers,
+                    logger = logger
+                ) as T
                 else -> throw IllegalArgumentException("Unknown VM")
             }
         }
@@ -263,6 +279,7 @@ class AdaptiveBreakpointLayoutTest {
             playerVm = provider[PlayerViewModel::class.java],
             snapshotsVm = provider[SnapshotsViewModel::class.java],
             mapRouteVm = provider[MapRouteViewModel::class.java],
+            settingsVm = provider[SettingsViewModel::class.java],
             surfaceHost = surfaceHost
         )
     }

@@ -1,0 +1,7 @@
+﻿Serial       : adb-he4tyxjzmjk7njuw-nDD9B2._adb-tls-connect._tcp
+Manufacturer : Xiaomi
+Model        : 25040RP0AG
+MarketName   : Redmi Pad 2
+Android      : 16 (SDK 36)
+WM Size      : Physical size: 1600x2560
+WM Density   : Physical density: 360

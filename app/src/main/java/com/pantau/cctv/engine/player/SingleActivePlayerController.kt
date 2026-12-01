@@ -109,7 +109,11 @@ class SingleActivePlayerController(
         }
     }
 
-    override fun startSession(camera: Camera, playlist: List<Camera>) {
+    override fun startSession(
+        camera: Camera,
+        playlist: List<Camera>,
+        initialQuality: QualityTier
+    ) {
         harvester.suspendForPlayer()
         _state.update {
             it.copy(
@@ -118,17 +122,18 @@ class SingleActivePlayerController(
                 isSessionActive = true,
                 isBuffering = true,
                 videoHeightHint = parseHintHeight(camera.nativeResolution),
-                qualitySnapshot = StreamQualitySnapshot(),
+                qualitySnapshot = StreamQualitySnapshot(selectedTier = initialQuality),
                 error = null
             )
         }
         mainScope.launch {
-            prepareMediaOnMain(camera, resetQualityToAuto = true)
+            prepareMediaOnMain(camera, initialQuality = initialQuality)
         }
     }
 
     override fun switchCamera(camera: Camera) {
         harvester.suspendForPlayer()
+        val preservedTier = _state.value.qualitySnapshot.selectedTier
         _state.update { current ->
             val playlist = if (current.playlist.any { it.id == camera.id }) {
                 current.playlist
@@ -141,12 +146,12 @@ class SingleActivePlayerController(
                 isSessionActive = true,
                 isBuffering = true,
                 videoHeightHint = parseHintHeight(camera.nativeResolution),
-                qualitySnapshot = StreamQualitySnapshot(),
+                qualitySnapshot = StreamQualitySnapshot(selectedTier = preservedTier),
                 error = null
             )
         }
         mainScope.launch {
-            prepareMediaOnMain(camera, resetQualityToAuto = true)
+            prepareMediaOnMain(camera, initialQuality = preservedTier)
         }
     }
 
@@ -187,9 +192,10 @@ class SingleActivePlayerController(
 
     override fun retry() {
         val currentCam = _state.value.activeCamera ?: return
+        val currentTier = _state.value.qualitySnapshot.selectedTier
         _state.update { it.copy(isBuffering = true, error = null) }
         mainScope.launch {
-            prepareMediaOnMain(currentCam, resetQualityToAuto = false)
+            prepareMediaOnMain(currentCam, initialQuality = currentTier)
         }
     }
 
@@ -229,15 +235,14 @@ class SingleActivePlayerController(
 
     fun currentActiveInstanceCount(): Int = activePlayerCount.get()
 
-    private fun prepareMediaOnMain(camera: Camera, resetQualityToAuto: Boolean) {
+    private fun prepareMediaOnMain(camera: Camera, initialQuality: QualityTier?) {
         val player = getOrCreatePlayerOnMain()
         val resolvedHeaders = CameraHttpHeadersResolver.resolve(camera)
         headerInterceptor.updateHeaders(resolvedHeaders)
-
-        if (resetQualityToAuto) {
+        if (initialQuality != null) {
             HlsQualityTrackManager.applyTierToPlayer(
                 player = player,
-                requestedTier = QualityTier.AUTO,
+                requestedTier = initialQuality,
                 fallbackHeightHint = parseHintHeight(camera.nativeResolution)
             )
         }

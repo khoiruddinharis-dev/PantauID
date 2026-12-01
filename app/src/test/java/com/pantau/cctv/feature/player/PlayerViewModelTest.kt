@@ -221,7 +221,7 @@ class PlayerViewModelTest {
         var switchCount = 0
         var retryCount = 0
 
-        override fun startSession(camera: Camera, playlist: List<Camera>) {
+        override fun startSession(camera: Camera, playlist: List<Camera>, initialQuality: QualityTier) {
             startCount++
             harvester.suspendForPlayer()
             _state.value = PlayerEngineState(

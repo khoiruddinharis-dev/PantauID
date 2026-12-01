@@ -16,6 +16,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.LocationCity
 import androidx.compose.material.icons.rounded.LocationOn
+import androidx.compose.material.icons.rounded.Route
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -25,6 +26,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
+import com.pantau.cctv.feature.maproute.SavedRouteCardRow
 import com.pantau.cctv.ui.theme.LocalPantauStatusColors
 
 /**
@@ -108,6 +110,28 @@ fun HomeScreen(
                     accent = MaterialTheme.colorScheme.secondary,
                     modifier = Modifier.weight(1f)
                 )
+            }
+        }
+
+        item {
+            SectionHeader(title = "Rute Harian Tersimpan", icon = Icons.Rounded.Route)
+            Spacer(modifier = Modifier.height(8.dp))
+            if (state.savedRoutes.isEmpty()) {
+                EmptySectionCard("Simpan rute koridor dari peta untuk membuka pantauan jalur harian dengan 1 ketukan.")
+            } else {
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.testTag("home_saved_commutes_list")
+                ) {
+                    state.savedRoutes.forEach { route ->
+                        SavedRouteCardRow(
+                            route = route,
+                            tagPrefix = "home_saved_route",
+                            onOpen = { onEvent(DashboardEvent.OpenSavedRoute(route)) },
+                            onDelete = { onEvent(DashboardEvent.DeleteSavedRoute(route.id)) }
+                        )
+                    }
+                }
             }
         }
 

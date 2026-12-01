@@ -8,6 +8,7 @@ import com.pantau.cctv.core.DispatcherProvider
 import com.pantau.cctv.domain.model.Camera
 import com.pantau.cctv.domain.repository.CameraRepository
 import com.pantau.cctv.engine.player.ActivePlayerController
+import com.pantau.cctv.engine.player.QualityTier
 import com.pantau.cctv.feature.snapshots.ActiveFrameSnapshotCapturer
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -27,7 +28,8 @@ class PlayerViewModel(
     private val harvesterSuspendedFlow: StateFlow<Boolean>,
     private val dispatcherProvider: DispatcherProvider,
     private val logger: AppLogger,
-    private val clockMs: () -> Long = { System.currentTimeMillis() }
+    private val clockMs: () -> Long = { System.currentTimeMillis() },
+    private val defaultQualityProvider: () -> QualityTier = { QualityTier.AUTO }
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(PlayerUiState())
@@ -144,7 +146,11 @@ class PlayerViewModel(
                 statusMessage = null
             )
         }
-        playerController.startSession(camera = camera, playlist = playlist)
+        playerController.startSession(
+            camera = camera,
+            playlist = playlist,
+            initialQuality = defaultQualityProvider()
+        )
         recordWatched(camera.id)
     }
 

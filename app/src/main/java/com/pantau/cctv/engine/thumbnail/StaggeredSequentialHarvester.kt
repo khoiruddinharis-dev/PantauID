@@ -82,9 +82,7 @@ class StaggeredSequentialHarvester(
         if (initialEntries.isNotEmpty()) {
             _thumbnails.update { current ->
                 val next = current.toMutableMap()
-                initialEntries.forEach { (id, entry) ->
-                    if (!next.containsKey(id)) next[id] = entry
-                }
+                initialEntries.forEach { (id, entry) -> if (!next.containsKey(id)) next[id] = entry }
                 next
             }
         }
@@ -92,9 +90,7 @@ class StaggeredSequentialHarvester(
     }
 
     fun updateVisiblePriorities(visibleCameraIds: List<String>) {
-        synchronized(queueLock) {
-            prioritizedIds = visibleCameraIds
-        }
+        synchronized(queueLock) { prioritizedIds = visibleCameraIds }
         wakeSignal.trySend(Unit)
     }
 
@@ -102,18 +98,24 @@ class StaggeredSequentialHarvester(
         val wasSuspended = isPlayerSuspended.value
         isPlayerSuspended.value = true
         activeExtractionJob?.cancel(CancellationException("Suspended for active video player"))
-        if (!wasSuspended) {
-            logger.info(TAG, "Harvester suspended immediately for active player")
-        }
+        if (!wasSuspended) logger.info(TAG, "Harvester suspended immediately for active player")
     }
 
     fun resumeAfterPlayer() {
         val wasSuspended = isPlayerSuspended.value
         isPlayerSuspended.value = false
-        if (wasSuspended) {
-            logger.info(TAG, "Harvester resumed after player closed")
-        }
+        if (wasSuspended) logger.info(TAG, "Harvester resumed after player closed")
         wakeSignal.trySend(Unit)
+    }
+
+    fun requestWake() {
+        wakeSignal.trySend(Unit)
+    }
+
+    fun clearDiskCache() {
+        diskCache.clearCache()
+        _thumbnails.value = emptyMap()
+        logger.info(TAG, "Thumbnail disk cache cleared by user")
     }
 
     fun shutdown() {

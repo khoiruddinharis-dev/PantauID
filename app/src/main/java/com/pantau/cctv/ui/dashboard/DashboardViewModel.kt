@@ -8,6 +8,7 @@ import com.pantau.cctv.core.power.DevicePowerGuard
 import com.pantau.cctv.domain.model.Camera
 import com.pantau.cctv.domain.repository.CameraRepository
 import com.pantau.cctv.engine.thumbnail.StaggeredSequentialHarvester
+import com.pantau.cctv.feature.maproute.RoutingRepository
 import com.pantau.cctv.ui.navigation.PantauNavTab
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
@@ -18,6 +19,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -36,7 +38,8 @@ class DashboardViewModel(
     private val dispatcherProvider: DispatcherProvider,
     private val logger: AppLogger,
     private val timeProvider: () -> LocalTime = { LocalTime.now() },
-    private val clockMs: () -> Long = { System.currentTimeMillis() }
+    private val clockMs: () -> Long = { System.currentTimeMillis() },
+    private val routingRepository: RoutingRepository? = null
 ) : ViewModel() {
 
     private val clockFormatter = DateTimeFormatter.ofPattern("HH:mm:ss")
@@ -97,6 +100,11 @@ class DashboardViewModel(
             DashboardEvent.ClearWatchHistory -> viewModelScope.launch(dispatcherProvider.io) {
                 cameraRepository.clearWatchHistory()
                 _uiState.update { it.copy(statusMessage = "Riwayat tontonan dibersihkan") }
+            }
+            is DashboardEvent.OpenSavedRoute -> Unit
+            is DashboardEvent.DeleteSavedRoute -> viewModelScope.launch(dispatcherProvider.io) {
+                routingRepository?.deleteSavedRoute(event.routeId)
+                _uiState.update { it.copy(statusMessage = "Rute tersimpan dihapus") }
             }
             DashboardEvent.DismissStatusMessage -> _uiState.update { it.copy(statusMessage = null) }
         }
@@ -236,16 +244,18 @@ class DashboardViewModel(
                 cameraRepository.observeRegions(),
                 cameraRepository.observeWatchHistory(),
                 harvester.thumbnails,
-                powerGuard.policyState
-            ) { regions, history, thumbs, power ->
-                DashboardQuadState(regions, history, thumbs, power)
+                powerGuard.policyState,
+                routingRepository?.observeSavedRoutes() ?: flowOf(emptyList())
+            ) { regions, history, thumbs, power, saved ->
+                DashboardQuadState(regions, history, thumbs, power, saved)
             }.collect { combined ->
                 _uiState.update { state ->
                     state.copy(
                         regions = combined.regions,
                         watchHistory = combined.history,
                         thumbnails = combined.thumbnails,
-                        powerPolicy = combined.powerPolicy
+                        powerPolicy = combined.powerPolicy,
+                        savedRoutes = combined.savedRoutes
                     )
                 }
             }

@@ -8,7 +8,7 @@ import kotlinx.coroutines.flow.StateFlow
  */
 interface ActivePlayerController {
     val state: StateFlow<PlayerEngineState>
-    fun startSession(camera: Camera, playlist: List<Camera>)
+    fun startSession(camera: Camera, playlist: List<Camera>, initialQuality: QualityTier = QualityTier.AUTO)
     fun switchCamera(camera: Camera)
     fun selectQuality(tier: QualityTier)
     fun togglePlayPause()

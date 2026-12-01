@@ -3,6 +3,7 @@ package com.pantau.cctv.feature.maproute
 import com.pantau.cctv.core.geo.CorridorMatchedCamera
 import com.pantau.cctv.core.geo.GeoPoint
 import com.pantau.cctv.domain.model.Camera
+import com.pantau.cctv.domain.model.SavedRoute
 
 data class MapRouteUiState(
     val isVisible: Boolean = false,
@@ -15,6 +16,7 @@ data class MapRouteUiState(
     val corridorRadiusMeters: Int = 200,
     val activeRoute: RoutePathResult? = null,
     val corridorCameras: List<CorridorMatchedCamera> = emptyList(),
+    val savedRoutes: List<SavedRoute> = emptyList(),
     val savedRoutesCount: Int = 0,
     val isSearchingPlaces: Boolean = false,
     val isCalculatingRoute: Boolean = false,
@@ -27,6 +29,8 @@ sealed interface MapRouteEvent {
     data object OpenScreen : MapRouteEvent
     data object CloseScreen : MapRouteEvent
     data class RunPresetRoute(val preset: PresetCorridorRoute) : MapRouteEvent
+    data class OpenSavedRoute(val route: SavedRoute) : MapRouteEvent
+    data class DeleteSavedRoute(val routeId: String) : MapRouteEvent
     data object UseMyLocationAsOrigin : MapRouteEvent
     data class SetOriginFromMap(val point: GeoPoint) : MapRouteEvent
     data class UpdateDestinationQuery(val query: String) : MapRouteEvent

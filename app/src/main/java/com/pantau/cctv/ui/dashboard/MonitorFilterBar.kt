@@ -44,6 +44,8 @@ internal fun FilterAndSearchBar(
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         if (!state.powerPolicy.canHarvest || state.powerPolicy.isMeteredNetwork) {
             val bannerText = when {
+                state.powerPolicy.pauseReason == PowerPauseReason.MANUAL_ONLY ->
+                    "Mode thumbnail Manual saja aktif: pembaruan otomatis dijeda."
                 state.powerPolicy.pauseReason == PowerPauseReason.LOW_BATTERY ->
                     "Hemat daya aktif (baterai < 20%): pembaruan pratinjau dijeda."
                 !state.powerPolicy.canHarvest ->

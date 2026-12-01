@@ -14,11 +14,13 @@ class PantauApplication : Application() {
         super.onCreate()
         appContainer = DefaultAppContainer(this).also { container ->
             container.powerMonitor.start()
+            container.settingsCoordinator.start()
         }
     }
 
     override fun onTerminate() {
         if (::appContainer.isInitialized) {
+            appContainer.settingsCoordinator.shutdown()
             appContainer.playerController.closeSession()
             appContainer.thumbnailHarvester.shutdown()
             appContainer.powerMonitor.stop()

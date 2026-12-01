@@ -9,7 +9,8 @@ import kotlinx.coroutines.flow.update
 enum class PowerPauseReason {
     BACKGROUND,
     SCREEN_OFF,
-    LOW_BATTERY
+    LOW_BATTERY,
+    MANUAL_ONLY
 }
 
 data class PowerPolicyState(
@@ -17,13 +18,18 @@ data class PowerPolicyState(
     val isScreenInteractive: Boolean = true,
     val batteryPercent: Int = 100,
     val isCharging: Boolean = false,
-    val isMeteredNetwork: Boolean = false
+    val isMeteredNetwork: Boolean = false,
+    val pauseOnLowBatteryEnabled: Boolean = true,
+    val conserveOnMeteredEnabled: Boolean = true,
+    val manualOnlyMode: Boolean = false
 ) {
     val pauseReason: PowerPauseReason?
         get() = when {
+            manualOnlyMode -> PowerPauseReason.MANUAL_ONLY
             !isForeground -> PowerPauseReason.BACKGROUND
             !isScreenInteractive -> PowerPauseReason.SCREEN_OFF
-            batteryPercent < LOW_BATTERY_THRESHOLD && !isCharging -> PowerPauseReason.LOW_BATTERY
+            pauseOnLowBatteryEnabled && batteryPercent < LOW_BATTERY_THRESHOLD && !isCharging ->
+                PowerPauseReason.LOW_BATTERY
             else -> null
         }
 
@@ -32,7 +38,11 @@ data class PowerPolicyState(
 
     fun effectiveTtlMs(baseTtlMs: Long): Long {
         val safeBase = baseTtlMs.coerceAtLeast(1_000L)
-        return if (isMeteredNetwork) safeBase * METERED_TTL_MULTIPLIER else safeBase
+        return if (conserveOnMeteredEnabled && isMeteredNetwork) {
+            safeBase * METERED_TTL_MULTIPLIER
+        } else {
+            safeBase
+        }
     }
 
     companion object {
@@ -66,6 +76,20 @@ class DevicePowerGuard(
 
     fun updateMeteredNetwork(isMetered: Boolean) {
         updateState { it.copy(isMeteredNetwork = isMetered) }
+    }
+
+    fun updateSettingsPolicy(
+        pauseOnLowBattery: Boolean,
+        conserveOnMetered: Boolean,
+        manualOnlyMode: Boolean
+    ) {
+        updateState {
+            it.copy(
+                pauseOnLowBatteryEnabled = pauseOnLowBattery,
+                conserveOnMeteredEnabled = conserveOnMetered,
+                manualOnlyMode = manualOnlyMode
+            )
+        }
     }
 
     private inline fun updateState(transform: (PowerPolicyState) -> PowerPolicyState) {

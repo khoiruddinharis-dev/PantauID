@@ -5,6 +5,7 @@ import com.pantau.cctv.core.location.NearbyRegionResolver
 import com.pantau.cctv.core.power.PowerPolicyState
 import com.pantau.cctv.domain.model.Camera
 import com.pantau.cctv.domain.model.RegionSummary
+import com.pantau.cctv.domain.model.SavedRoute
 import com.pantau.cctv.engine.thumbnail.ThumbnailEntry
 
 internal data class DashboardFilterCriteria(
@@ -17,7 +18,8 @@ internal data class DashboardQuadState(
     val regions: List<RegionSummary>,
     val history: List<Camera>,
     val thumbnails: Map<String, ThumbnailEntry>,
-    val powerPolicy: PowerPolicyState
+    val powerPolicy: PowerPolicyState,
+    val savedRoutes: List<SavedRoute> = emptyList()
 )
 
 internal fun orderFilteredByNearby(

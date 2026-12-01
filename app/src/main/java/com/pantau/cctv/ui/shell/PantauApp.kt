@@ -20,6 +20,8 @@ import com.pantau.cctv.feature.player.PlayerEvent
 import com.pantau.cctv.feature.player.PlayerScreen
 import com.pantau.cctv.feature.player.PlayerSurfaceHost
 import com.pantau.cctv.feature.player.PlayerViewModel
+import com.pantau.cctv.feature.settings.SettingsScreen
+import com.pantau.cctv.feature.settings.SettingsViewModel
 import com.pantau.cctv.feature.snapshots.SnapshotsScreen
 import com.pantau.cctv.feature.snapshots.SnapshotsViewModel
 import com.pantau.cctv.ui.dashboard.ActiveTopSheet
@@ -46,6 +48,7 @@ fun PantauApp(
     playerViewModel: PlayerViewModel,
     snapshotsViewModel: SnapshotsViewModel,
     mapRouteViewModel: MapRouteViewModel,
+    settingsViewModel: SettingsViewModel,
     surfaceHost: PlayerSurfaceHost,
     isInPictureInPictureMode: Boolean = false,
     onRequestPip: () -> Unit = {},
@@ -55,6 +58,7 @@ fun PantauApp(
     val playerState by playerViewModel.uiState.collectAsStateWithLifecycle()
     val snapshotsState by snapshotsViewModel.uiState.collectAsStateWithLifecycle()
     val mapRouteState by mapRouteViewModel.uiState.collectAsStateWithLifecycle()
+    val settingsState by settingsViewModel.uiState.collectAsStateWithLifecycle()
 
     if (playerState.isVisible && playerState.activeCamera != null) {
         PlayerScreen(
@@ -84,11 +88,16 @@ fun PantauApp(
     }
 
     val dispatchDashboardEvent: (DashboardEvent) -> Unit = { event ->
-        if (event is DashboardEvent.OnCameraSelected) {
-            viewModel.onEvent(DashboardEvent.DismissTopSheet)
-            playerViewModel.onEvent(PlayerEvent.OpenCamera(camera = event.camera))
-        } else {
-            viewModel.onEvent(event)
+        when (event) {
+            is DashboardEvent.OnCameraSelected -> {
+                viewModel.onEvent(DashboardEvent.DismissTopSheet)
+                playerViewModel.onEvent(PlayerEvent.OpenCamera(camera = event.camera))
+            }
+            is DashboardEvent.OpenSavedRoute -> {
+                viewModel.onEvent(DashboardEvent.DismissTopSheet)
+                mapRouteViewModel.onEvent(MapRouteEvent.OpenSavedRoute(event.route))
+            }
+            else -> viewModel.onEvent(event)
         }
     }
 
@@ -165,11 +174,10 @@ fun PantauApp(
                         )
                     }
                     PantauNavTab.MORE -> {
-                        TabFoundationSection(
-                            tab = uiState.selectedTab,
-                            widthTierLabel = widthTier.displayLabel,
-                            columns = columns,
-                            availableWidthDp = availableWidthDp,
+                        SettingsScreen(
+                            state = settingsState,
+                            widthSizeClass = windowSizeClass.widthSizeClass,
+                            onEvent = settingsViewModel::onEvent,
                             modifier = Modifier.weight(1f)
                         )
                     }

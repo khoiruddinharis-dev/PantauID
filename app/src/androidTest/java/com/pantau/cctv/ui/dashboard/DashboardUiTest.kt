@@ -39,6 +39,7 @@ import com.pantau.cctv.data.local.PantauDatabase
 import com.pantau.cctv.data.remote.CameraCatalogParser
 import com.pantau.cctv.data.remote.CameraHealthChecker
 import com.pantau.cctv.data.repository.CatalogSyncRepository
+import com.pantau.cctv.data.repository.InMemoryAppSettingsRepository
 import com.pantau.cctv.domain.model.Camera
 import com.pantau.cctv.domain.model.SavedRoute
 import com.pantau.cctv.engine.player.ActivePlayerController
@@ -53,6 +54,7 @@ import com.pantau.cctv.feature.maproute.MapRouteViewModel
 import com.pantau.cctv.feature.maproute.RoutingRepository
 import com.pantau.cctv.feature.player.PlayerSurfaceHost
 import com.pantau.cctv.feature.player.PlayerViewModel
+import com.pantau.cctv.feature.settings.SettingsViewModel
 import com.pantau.cctv.feature.snapshots.ActiveFrameSnapshotCapturer
 import com.pantau.cctv.feature.snapshots.MediaImageStorage
 import com.pantau.cctv.feature.snapshots.RoomMediaStoreSnapshotRepository
@@ -113,10 +115,11 @@ class DashboardUiTest {
             })
             .build()
 
+        val healthChecker = CameraHealthChecker(offlineClient, dispatchers, logger)
         val repository = CatalogSyncRepository(
             cameraDao = database.cameraDao(),
             catalogParser = parser,
-            healthChecker = CameraHealthChecker(offlineClient, dispatchers, logger),
+            healthChecker = healthChecker,
             okHttpClient = offlineClient,
             seedJsonProvider = { seedJson },
             dispatcherProvider = dispatchers,
@@ -125,8 +128,9 @@ class DashboardUiTest {
 
         cacheDir = File(context.cacheDir, "dashboard_ui_test_${System.nanoTime()}").apply { mkdirs() }
         val powerGuard = DevicePowerGuard(logger)
+        val diskCache = ThumbnailDiskCache(cacheDir, logger)
         harvester = StaggeredSequentialHarvester(
-            diskCache = ThumbnailDiskCache(cacheDir, logger),
+            diskCache = diskCache,
             frameExtractor = object : FrameExtractor {
                 override suspend fun extractToWebp(
                     camera: Camera,
@@ -152,7 +156,7 @@ class DashboardUiTest {
         val playerStateFlow = MutableStateFlow(PlayerEngineState())
         val controller = object : ActivePlayerController {
             override val state = playerStateFlow
-            override fun startSession(camera: Camera, playlist: List<Camera>) {
+            override fun startSession(camera: Camera, playlist: List<Camera>, initialQuality: QualityTier) {
                 playerStateFlow.value = PlayerEngineState(
                     activeCamera = camera,
                     playlist = playlist,
@@ -240,6 +244,15 @@ class DashboardUiTest {
                     dispatcherProvider = dispatchers,
                     logger = logger
                 ) as T
+                modelClass.isAssignableFrom(SettingsViewModel::class.java) -> SettingsViewModel(
+                    settingsRepository = InMemoryAppSettingsRepository(),
+                    cameraRepository = repository,
+                    healthChecker = healthChecker,
+                    thumbnailDiskCache = diskCache,
+                    thumbnailHarvester = harvester,
+                    dispatcherProvider = dispatchers,
+                    logger = logger
+                ) as T
                 else -> throw IllegalArgumentException("Unknown VM")
             }
         }
@@ -254,6 +267,7 @@ class DashboardUiTest {
             playerViewModel = provider[PlayerViewModel::class.java],
             snapshotsViewModel = provider[SnapshotsViewModel::class.java],
             mapRouteViewModel = provider[MapRouteViewModel::class.java],
+            settingsViewModel = provider[SettingsViewModel::class.java],
             surfaceHost = surfaceHost
         )
     }
@@ -274,6 +288,7 @@ class DashboardUiTest {
         playerViewModel: PlayerViewModel,
         snapshotsViewModel: SnapshotsViewModel,
         mapRouteViewModel: MapRouteViewModel,
+        settingsViewModel: SettingsViewModel,
         surfaceHost: PlayerSurfaceHost
     ) {
         val metrics = context.resources.displayMetrics
@@ -288,6 +303,7 @@ class DashboardUiTest {
                     playerViewModel = playerViewModel,
                     snapshotsViewModel = snapshotsViewModel,
                     mapRouteViewModel = mapRouteViewModel,
+                    settingsViewModel = settingsViewModel,
                     surfaceHost = surfaceHost
                 )
             }
@@ -319,6 +335,8 @@ class DashboardUiTest {
         composeRule.waitUntil(5_000L) {
             composeRule.onAllNodesWithTag("camera_card_${firstBandung.id}").fetchSemanticsNodes().isNotEmpty()
         }
+        composeRule.onNodeWithTag("monitor_grid")
+            .performScrollToNode(hasTestTag("camera_card_${firstBandung.id}"))
         composeRule.onNodeWithTag("camera_card_${firstBandung.id}").assertIsDisplayed()
 
         composeRule.onNodeWithTag("search_camera_input").performTextReplacement("")

@@ -5,6 +5,7 @@ import com.pantau.cctv.core.power.PowerPolicyState
 import com.pantau.cctv.domain.grid.GridDensityMode
 import com.pantau.cctv.domain.model.Camera
 import com.pantau.cctv.domain.model.RegionSummary
+import com.pantau.cctv.domain.model.SavedRoute
 import com.pantau.cctv.domain.repository.HealthRefreshSummary
 import com.pantau.cctv.engine.thumbnail.ThumbnailEntry
 import com.pantau.cctv.ui.navigation.PantauNavTab
@@ -36,6 +37,7 @@ data class DashboardUiState(
     val thumbnails: Map<String, ThumbnailEntry> = emptyMap(),
     val watchHistory: List<Camera> = emptyList(),
     val favoriteCameras: List<Camera> = emptyList(),
+    val savedRoutes: List<SavedRoute> = emptyList(),
     val powerPolicy: PowerPolicyState = PowerPolicyState(),
     val activeSheet: ActiveTopSheet = ActiveTopSheet.NONE,
     val isCheckingHealth: Boolean = false,
@@ -61,5 +63,7 @@ sealed interface DashboardEvent {
     data object DismissTopSheet : DashboardEvent
     data object TriggerHealthCheckAll : DashboardEvent
     data object ClearWatchHistory : DashboardEvent
+    data class OpenSavedRoute(val route: SavedRoute) : DashboardEvent
+    data class DeleteSavedRoute(val routeId: String) : DashboardEvent
     data object DismissStatusMessage : DashboardEvent
 }
