@@ -15,7 +15,10 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.LocationCity
+import androidx.compose.material.icons.rounded.LocationOn
 import androidx.compose.material.icons.rounded.Star
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -55,6 +58,23 @@ fun HomeScreen(
                     style = MaterialTheme.typography.displaySmall,
                     color = MaterialTheme.colorScheme.onBackground,
                     modifier = Modifier.testTag("home_title")
+                )
+                val nearbyLabel = if (state.isNearbyActive && state.nearbyCity != null) {
+                    "Sekitar Saya (${state.nearbyCity})"
+                } else {
+                    "Sekitar Saya"
+                }
+                FilterChip(
+                    selected = state.isNearbyActive,
+                    onClick = { onEvent(DashboardEvent.OnNearbyChipClicked) },
+                    leadingIcon = {
+                        Icon(
+                            imageVector = Icons.Rounded.LocationOn,
+                            contentDescription = null
+                        )
+                    },
+                    label = { Text(nearbyLabel) },
+                    modifier = Modifier.testTag("home_chip_nearby")
                 )
             }
         }
@@ -104,7 +124,8 @@ fun HomeScreen(
                             thumbnail = state.thumbnails[cam.id],
                             onCardClick = { onEvent(DashboardEvent.OnCameraSelected(cam)) },
                             onToggleFavorite = { onEvent(DashboardEvent.ToggleFavorite(cam.id)) },
-                            modifier = Modifier.width(260.dp)
+                            modifier = Modifier.width(260.dp),
+                            distanceMeters = state.distanceMetersByCameraId[cam.id]
                         )
                     }
                 }

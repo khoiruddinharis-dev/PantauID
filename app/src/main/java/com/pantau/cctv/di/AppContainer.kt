@@ -8,6 +8,9 @@ import com.pantau.cctv.core.AndroidAppLogger
 import com.pantau.cctv.core.AppLogger
 import com.pantau.cctv.core.DefaultDispatcherProvider
 import com.pantau.cctv.core.DispatcherProvider
+import com.pantau.cctv.core.location.DataStoreManualCityPreferences
+import com.pantau.cctv.core.location.FusedLocationCoordinateFetcher
+import com.pantau.cctv.core.location.LocationRegionProvider
 import com.pantau.cctv.core.power.AndroidDevicePowerMonitor
 import com.pantau.cctv.core.power.DevicePowerGuard
 import com.pantau.cctv.data.local.PantauDatabase
@@ -19,6 +22,9 @@ import com.pantau.cctv.engine.player.SingleActivePlayerController
 import com.pantau.cctv.engine.thumbnail.SingleFrameExtractor
 import com.pantau.cctv.engine.thumbnail.StaggeredSequentialHarvester
 import com.pantau.cctv.engine.thumbnail.ThumbnailDiskCache
+import com.pantau.cctv.feature.maproute.MapRouteViewModel
+import com.pantau.cctv.feature.maproute.OsmRoutingRepository
+import com.pantau.cctv.feature.maproute.RoutingRepository
 import com.pantau.cctv.feature.player.PlayerSurfaceHost
 import com.pantau.cctv.feature.player.PlayerViewModel
 import com.pantau.cctv.feature.snapshots.ActiveFrameSnapshotCapturer
@@ -51,6 +57,8 @@ interface AppContainer {
     val playerSurfaceHost: PlayerSurfaceHost
     val snapshotRepository: SnapshotRepository
     val snapshotCapturer: ActiveFrameSnapshotCapturer
+    val locationRegionProvider: LocationRegionProvider
+    val routingRepository: RoutingRepository
 }
 
 /**
@@ -184,6 +192,28 @@ class DefaultAppContainer(
             logger = logger
         )
     }
+
+    override val locationRegionProvider: LocationRegionProvider by lazy {
+        LocationRegionProvider(
+            coordinateFetcher = FusedLocationCoordinateFetcher(
+                context = appContext,
+                dispatcherProvider = dispatcherProvider,
+                logger = logger
+            ),
+            manualCityPreferences = DataStoreManualCityPreferences(appContext),
+            dispatcherProvider = dispatcherProvider,
+            logger = logger
+        )
+    }
+
+    override val routingRepository: RoutingRepository by lazy {
+        OsmRoutingRepository(
+            okHttpClient = okHttpClient,
+            savedRouteDao = database.savedRouteDao(),
+            dispatcherProvider = dispatcherProvider,
+            logger = logger
+        )
+    }
 }
 
 /**
@@ -207,6 +237,7 @@ class PantauViewModelFactory(
                     cameraRepository = container.cameraRepository,
                     harvester = container.thumbnailHarvester,
                     powerGuard = container.devicePowerGuard,
+                    locationRegionProvider = container.locationRegionProvider,
                     dispatcherProvider = container.dispatcherProvider,
                     logger = container.logger
                 ) as T
@@ -225,10 +256,21 @@ class PantauViewModelFactory(
                 SnapshotsViewModel(
                     snapshotRepository = container.snapshotRepository,
                     dispatcherProvider = container.dispatcherProvider,
+                    logger = loggerSafe(container)
+                ) as T
+            }
+            modelClass.isAssignableFrom(MapRouteViewModel::class.java) -> {
+                MapRouteViewModel(
+                    cameraRepository = container.cameraRepository,
+                    routingRepository = container.routingRepository,
+                    locationRegionProvider = container.locationRegionProvider,
+                    dispatcherProvider = container.dispatcherProvider,
                     logger = container.logger
                 ) as T
             }
             else -> throw IllegalArgumentException("Unknown ViewModel class: ${modelClass.name}")
         }
     }
+
+    private fun loggerSafe(container: AppContainer) = container.logger
 }

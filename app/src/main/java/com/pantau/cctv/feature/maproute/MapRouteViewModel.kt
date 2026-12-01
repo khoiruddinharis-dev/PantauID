@@ -1,0 +1,281 @@
+package com.pantau.cctv.feature.maproute
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.pantau.cctv.core.AppLogger
+import com.pantau.cctv.core.AppResult
+import com.pantau.cctv.core.DispatcherProvider
+import com.pantau.cctv.core.geo.GeoPoint
+import com.pantau.cctv.core.geo.RouteCorridorMatcher
+import com.pantau.cctv.core.location.LocationRegionProvider
+import com.pantau.cctv.domain.model.Camera
+import com.pantau.cctv.domain.repository.CameraRepository
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+
+/**
+ * UDF ViewModel powering MapRouteScreen: Nominatim geocoding, OSRM routing,
+ * 200m corridor matching sorted Origin -> Destination, and SavedRoute persistence.
+ */
+class MapRouteViewModel(
+    private val cameraRepository: CameraRepository,
+    private val routingRepository: RoutingRepository,
+    private val locationRegionProvider: LocationRegionProvider,
+    private val dispatcherProvider: DispatcherProvider,
+    private val logger: AppLogger
+) : ViewModel() {
+
+    private val _uiState = MutableStateFlow(MapRouteUiState())
+    val uiState: StateFlow<MapRouteUiState> = _uiState.asStateFlow()
+
+    init {
+        viewModelScope.launch(dispatcherProvider.io) {
+            cameraRepository.observeCameras().collect { cameras ->
+                _uiState.update { state ->
+                    val rematched = state.activeRoute?.let { route ->
+                        RouteCorridorMatcher.matchCamerasAlongRoute(
+                            cameras = cameras,
+                            polyline = route.points,
+                            corridorRadiusMeters = state.corridorRadiusMeters.toDouble()
+                        )
+                    } ?: state.corridorCameras
+                    state.copy(allCameras = cameras, corridorCameras = rematched)
+                }
+            }
+        }
+
+        viewModelScope.launch(dispatcherProvider.io) {
+            routingRepository.observeSavedRoutes().collect { saved ->
+                _uiState.update { it.copy(savedRoutesCount = saved.size) }
+            }
+        }
+    }
+
+    fun onEvent(event: MapRouteEvent) {
+        when (event) {
+            MapRouteEvent.OpenScreen -> {
+                _uiState.update { it.copy(isVisible = true, errorMessage = null) }
+            }
+            MapRouteEvent.CloseScreen -> {
+                _uiState.update { it.copy(isVisible = false, searchSuggestions = emptyList()) }
+            }
+            is MapRouteEvent.RunPresetRoute -> runPresetRoute(event.preset)
+            MapRouteEvent.UseMyLocationAsOrigin -> resolveOriginFromDeviceLocation()
+            is MapRouteEvent.SetOriginFromMap -> {
+                val label = "Titik Peta (${"%.4f".format(event.point.latitude)}, ${"%.4f".format(event.point.longitude)})"
+                _uiState.update {
+                    it.copy(
+                        originPoint = event.point,
+                        originLabel = label,
+                        statusMessage = "Titik asal diatur ke $label"
+                    )
+                }
+            }
+            is MapRouteEvent.UpdateDestinationQuery -> {
+                _uiState.update { it.copy(destinationQuery = event.query, errorMessage = null) }
+            }
+            MapRouteEvent.SearchDestination -> searchPlaces()
+            is MapRouteEvent.SelectDestinationPlace -> {
+                _uiState.update {
+                    it.copy(
+                        selectedDestination = event.place,
+                        destinationQuery = event.place.displayName,
+                        searchSuggestions = emptyList(),
+                        errorMessage = null
+                    )
+                }
+            }
+            is MapRouteEvent.SelectRadius -> updateRadius(event.radiusMeters)
+            MapRouteEvent.CalculateRoute -> calculateSelectedRoute()
+            MapRouteEvent.SaveCurrentRoute -> saveCurrentRoute()
+            MapRouteEvent.DismissStatusMessage -> {
+                _uiState.update { it.copy(statusMessage = null, errorMessage = null) }
+            }
+        }
+    }
+
+    fun buildPlaylistIdsForSelection(selectedCamera: Camera): List<String> {
+        val ordered = _uiState.value.corridorCameras.map { it.camera.id }
+        return if (ordered.contains(selectedCamera.id)) ordered else listOf(selectedCamera.id) + ordered
+    }
+
+    private fun runPresetRoute(preset: PresetCorridorRoute) {
+        val destPlace = GeocodingPlace(
+            displayName = preset.destinationLabel,
+            latitude = preset.destination.latitude,
+            longitude = preset.destination.longitude
+        )
+        _uiState.update {
+            it.copy(
+                originPoint = preset.origin,
+                originLabel = preset.originLabel,
+                selectedDestination = destPlace,
+                destinationQuery = preset.destinationLabel,
+                searchSuggestions = emptyList(),
+                errorMessage = null
+            )
+        }
+        fetchRouteAndMatch(
+            origin = preset.origin,
+            destination = preset.destination,
+            originLabel = preset.originLabel,
+            destinationLabel = preset.destinationLabel
+        )
+    }
+
+    private fun resolveOriginFromDeviceLocation() {
+        viewModelScope.launch(dispatcherProvider.io) {
+            val state = locationRegionProvider.activateNearby(_uiState.value.allCameras)
+            val lat = state.userLat
+            val lon = state.userLon
+            if (lat != null && lon != null) {
+                val citySuffix = state.selectedCity?.let { " ($it)" }.orEmpty()
+                _uiState.update {
+                    it.copy(
+                        originPoint = GeoPoint(lat, lon),
+                        originLabel = "Lokasi Saya$citySuffix",
+                        statusMessage = "Titik asal memakai lokasi perangkat$citySuffix"
+                    )
+                }
+            } else {
+                val fallbackCam = _uiState.value.allCameras.firstOrNull { it.city == state.selectedCity }
+                    ?: _uiState.value.allCameras.firstOrNull()
+                if (fallbackCam != null) {
+                    _uiState.update {
+                        it.copy(
+                            originPoint = GeoPoint(fallbackCam.latitude, fallbackCam.longitude),
+                            originLabel = "Fallback: ${fallbackCam.city}",
+                            statusMessage = "GPS tidak tersedia, memakai titik pusat ${fallbackCam.city}"
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    private fun searchPlaces() {
+        val query = _uiState.value.destinationQuery
+        if (_uiState.value.isSearchingPlaces) return
+        _uiState.update { it.copy(isSearchingPlaces = true, errorMessage = null) }
+        viewModelScope.launch(dispatcherProvider.io) {
+            when (val res = routingRepository.searchPlaces(query)) {
+                is AppResult.Success -> {
+                    _uiState.update {
+                        val autoPick = res.value.firstOrNull()
+                        it.copy(
+                            isSearchingPlaces = false,
+                            searchSuggestions = res.value,
+                            selectedDestination = autoPick ?: it.selectedDestination,
+                            statusMessage = if (res.value.isEmpty()) "Alamat tujuan tidak ditemukan" else null
+                        )
+                    }
+                }
+                is AppResult.Failure -> {
+                    logger.warn(TAG, "Geocoding error: ${res.error.message}", res.error.cause)
+                    _uiState.update {
+                        it.copy(isSearchingPlaces = false, errorMessage = res.error.message)
+                    }
+                }
+            }
+        }
+    }
+
+    private fun updateRadius(radiusMeters: Int) {
+        _uiState.update { state ->
+            val updatedMatches = state.activeRoute?.let { route ->
+                RouteCorridorMatcher.matchCamerasAlongRoute(
+                    cameras = state.allCameras,
+                    polyline = route.points,
+                    corridorRadiusMeters = radiusMeters.toDouble()
+                )
+            } ?: state.corridorCameras
+            state.copy(corridorRadiusMeters = radiusMeters, corridorCameras = updatedMatches)
+        }
+    }
+
+    private fun calculateSelectedRoute() {
+        val current = _uiState.value
+        val dest = current.selectedDestination
+        if (dest == null) {
+            searchPlaces()
+            return
+        }
+        fetchRouteAndMatch(
+            origin = current.originPoint,
+            destination = GeoPoint(dest.latitude, dest.longitude),
+            originLabel = current.originLabel,
+            destinationLabel = dest.displayName
+        )
+    }
+
+    private fun fetchRouteAndMatch(
+        origin: GeoPoint,
+        destination: GeoPoint,
+        originLabel: String,
+        destinationLabel: String
+    ) {
+        if (_uiState.value.isCalculatingRoute) return
+        _uiState.update { it.copy(isCalculatingRoute = true, errorMessage = null) }
+        viewModelScope.launch(dispatcherProvider.io) {
+            when (val res = routingRepository.fetchDrivingRoute(origin, destination, originLabel, destinationLabel)) {
+                is AppResult.Success -> {
+                    val route = res.value
+                    val matched = RouteCorridorMatcher.matchCamerasAlongRoute(
+                        cameras = _uiState.value.allCameras,
+                        polyline = route.points,
+                        corridorRadiusMeters = _uiState.value.corridorRadiusMeters.toDouble()
+                    )
+                    _uiState.update {
+                        it.copy(
+                            isCalculatingRoute = false,
+                            activeRoute = route,
+                            corridorCameras = matched,
+                            statusMessage = "Ditemukan ${matched.size} CCTV dalam koridor ${it.corridorRadiusMeters}m"
+                        )
+                    }
+                }
+                is AppResult.Failure -> {
+                    logger.warn(TAG, "OSRM route calculation failed: ${res.error.message}", res.error.cause)
+                    _uiState.update {
+                        it.copy(isCalculatingRoute = false, errorMessage = res.error.message)
+                    }
+                }
+            }
+        }
+    }
+
+    private fun saveCurrentRoute() {
+        val state = _uiState.value
+        val route = state.activeRoute
+        val dest = state.selectedDestination
+        if (route == null || dest == null) {
+            _uiState.update { it.copy(statusMessage = "Hitung rute terlebih dahulu sebelum menyimpan.") }
+            return
+        }
+        viewModelScope.launch(dispatcherProvider.io) {
+            val title = "${route.originLabel} → ${route.destinationLabel.substringBefore(',')}"
+            when (val res = routingRepository.saveRoute(
+                title = title,
+                origin = state.originPoint,
+                destination = GeoPoint(dest.latitude, dest.longitude),
+                corridorRadiusMeters = state.corridorRadiusMeters
+            )) {
+                is AppResult.Success -> {
+                    _uiState.update {
+                        it.copy(statusMessage = "Rute '${res.value.title}' tersimpan")
+                    }
+                }
+                is AppResult.Failure -> {
+                    _uiState.update { it.copy(errorMessage = res.error.message) }
+                }
+            }
+        }
+    }
+
+    companion object {
+        private const val TAG = "MapRouteViewModel"
+    }
+}

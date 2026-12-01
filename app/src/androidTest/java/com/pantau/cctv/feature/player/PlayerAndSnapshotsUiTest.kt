@@ -24,12 +24,18 @@ import com.pantau.cctv.core.AndroidAppLogger
 import com.pantau.cctv.core.AppError
 import com.pantau.cctv.core.AppResult
 import com.pantau.cctv.core.DefaultDispatcherProvider
+import com.pantau.cctv.core.geo.GeoPoint
+import com.pantau.cctv.core.location.CoordinateFix
+import com.pantau.cctv.core.location.DeviceCoordinateFetcher
+import com.pantau.cctv.core.location.LocationRegionProvider
+import com.pantau.cctv.core.location.ManualCityPreferences
 import com.pantau.cctv.core.power.DevicePowerGuard
 import com.pantau.cctv.data.local.PantauDatabase
 import com.pantau.cctv.data.remote.CameraCatalogParser
 import com.pantau.cctv.data.remote.CameraHealthChecker
 import com.pantau.cctv.data.repository.CatalogSyncRepository
 import com.pantau.cctv.domain.model.Camera
+import com.pantau.cctv.domain.model.SavedRoute
 import com.pantau.cctv.engine.player.ActivePlayerController
 import com.pantau.cctv.engine.player.HlsQualityTrackManager
 import com.pantau.cctv.engine.player.PlayerEngineState
@@ -39,6 +45,9 @@ import com.pantau.cctv.engine.thumbnail.FrameExtractor
 import com.pantau.cctv.engine.thumbnail.StaggeredSequentialHarvester
 import com.pantau.cctv.engine.thumbnail.ThumbnailDiskCache
 import com.pantau.cctv.engine.thumbnail.ThumbnailExtractionOutcome
+import com.pantau.cctv.feature.maproute.GeocodingPlace
+import com.pantau.cctv.feature.maproute.MapRouteViewModel
+import com.pantau.cctv.feature.maproute.RoutingRepository
 import com.pantau.cctv.feature.snapshots.ActiveFrameSnapshotCapturer
 import com.pantau.cctv.feature.snapshots.MediaImageStorage
 import com.pantau.cctv.feature.snapshots.RoomMediaStoreSnapshotRepository
@@ -48,6 +57,7 @@ import com.pantau.cctv.ui.shell.PantauApp
 import com.pantau.cctv.ui.theme.PantauTheme
 import java.io.File
 import java.io.OutputStream
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 import okhttp3.OkHttpClient
@@ -91,6 +101,7 @@ class PlayerAndSnapshotsUiTest {
                     viewModel = harness.dashboardVm,
                     playerViewModel = harness.playerVm,
                     snapshotsViewModel = harness.snapshotsVm,
+                    mapRouteViewModel = harness.mapRouteVm,
                     surfaceHost = harness.surfaceHost
                 )
             }
@@ -136,6 +147,7 @@ class PlayerAndSnapshotsUiTest {
                     viewModel = harness.dashboardVm,
                     playerViewModel = harness.playerVm,
                     snapshotsViewModel = harness.snapshotsVm,
+                    mapRouteViewModel = harness.mapRouteVm,
                     surfaceHost = harness.surfaceHost
                 )
             }
@@ -170,6 +182,7 @@ class PlayerAndSnapshotsUiTest {
         val dashboardVm: DashboardViewModel,
         val playerVm: PlayerViewModel,
         val snapshotsVm: SnapshotsViewModel,
+        val mapRouteVm: MapRouteViewModel,
         val surfaceHost: PlayerSurfaceHost,
         val harvester: StaggeredSequentialHarvester
     )
@@ -258,6 +271,28 @@ class PlayerAndSnapshotsUiTest {
                 true
             }
         }
+        val locationProvider = LocationRegionProvider(
+            coordinateFetcher = object : DeviceCoordinateFetcher {
+                override fun hasLocationPermission(): Boolean = false
+                override suspend fun fetchBalancedLocation(): CoordinateFix? = null
+            },
+            manualCityPreferences = object : ManualCityPreferences {
+                private val flow = MutableStateFlow<String?>(null)
+                override val manualCityFlow: Flow<String?> = flow
+                override suspend fun saveManualCity(city: String?) { flow.value = city }
+            },
+            dispatcherProvider = dispatchers,
+            logger = logger
+        )
+        val routingRepo = object : RoutingRepository {
+            override suspend fun searchPlaces(query: String) = AppResult.Success(emptyList<GeocodingPlace>())
+            override suspend fun fetchDrivingRoute(origin: GeoPoint, destination: GeoPoint, originLabel: String, destinationLabel: String) =
+                AppResult.Failure(AppError.Validation("Offline"))
+            override fun observeSavedRoutes(): Flow<List<SavedRoute>> = MutableStateFlow(emptyList())
+            override suspend fun saveRoute(title: String, origin: GeoPoint, destination: GeoPoint, corridorRadiusMeters: Int) =
+                AppResult.Failure(AppError.Validation("Offline"))
+            override suspend fun deleteSavedRoute(id: String) = AppResult.Success(Unit)
+        }
 
         val store = ViewModelStore().also { stores.add(it) }
         val factory = object : ViewModelProvider.Factory {
@@ -267,6 +302,7 @@ class PlayerAndSnapshotsUiTest {
                     cameraRepository = repo,
                     harvester = harvester,
                     powerGuard = powerGuard,
+                    locationRegionProvider = locationProvider,
                     dispatcherProvider = dispatchers,
                     logger = logger
                 ) as T
@@ -283,6 +319,13 @@ class PlayerAndSnapshotsUiTest {
                     dispatcherProvider = dispatchers,
                     logger = logger
                 ) as T
+                modelClass.isAssignableFrom(MapRouteViewModel::class.java) -> MapRouteViewModel(
+                    cameraRepository = repo,
+                    routingRepository = routingRepo,
+                    locationRegionProvider = locationProvider,
+                    dispatcherProvider = dispatchers,
+                    logger = logger
+                ) as T
                 else -> throw IllegalArgumentException("Unknown VM")
             }
         }
@@ -291,6 +334,7 @@ class PlayerAndSnapshotsUiTest {
             dashboardVm = provider[DashboardViewModel::class.java],
             playerVm = provider[PlayerViewModel::class.java],
             snapshotsVm = provider[SnapshotsViewModel::class.java],
+            mapRouteVm = provider[MapRouteViewModel::class.java],
             surfaceHost = object : PlayerSurfaceHost {
                 override fun bindView(playerView: PlayerView) = Unit
                 override fun unbindView(playerView: PlayerView) = Unit

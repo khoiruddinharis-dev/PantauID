@@ -29,12 +29,18 @@ import com.pantau.cctv.core.AndroidAppLogger
 import com.pantau.cctv.core.AppError
 import com.pantau.cctv.core.AppResult
 import com.pantau.cctv.core.DefaultDispatcherProvider
+import com.pantau.cctv.core.geo.GeoPoint
+import com.pantau.cctv.core.location.CoordinateFix
+import com.pantau.cctv.core.location.DeviceCoordinateFetcher
+import com.pantau.cctv.core.location.LocationRegionProvider
+import com.pantau.cctv.core.location.ManualCityPreferences
 import com.pantau.cctv.core.power.DevicePowerGuard
 import com.pantau.cctv.data.local.PantauDatabase
 import com.pantau.cctv.data.remote.CameraCatalogParser
 import com.pantau.cctv.data.remote.CameraHealthChecker
 import com.pantau.cctv.data.repository.CatalogSyncRepository
 import com.pantau.cctv.domain.model.Camera
+import com.pantau.cctv.domain.model.SavedRoute
 import com.pantau.cctv.engine.player.ActivePlayerController
 import com.pantau.cctv.engine.player.PlayerEngineState
 import com.pantau.cctv.engine.player.QualityTier
@@ -42,6 +48,9 @@ import com.pantau.cctv.engine.thumbnail.FrameExtractor
 import com.pantau.cctv.engine.thumbnail.StaggeredSequentialHarvester
 import com.pantau.cctv.engine.thumbnail.ThumbnailDiskCache
 import com.pantau.cctv.engine.thumbnail.ThumbnailExtractionOutcome
+import com.pantau.cctv.feature.maproute.GeocodingPlace
+import com.pantau.cctv.feature.maproute.MapRouteViewModel
+import com.pantau.cctv.feature.maproute.RoutingRepository
 import com.pantau.cctv.feature.player.PlayerSurfaceHost
 import com.pantau.cctv.feature.player.PlayerViewModel
 import com.pantau.cctv.feature.snapshots.ActiveFrameSnapshotCapturer
@@ -53,6 +62,7 @@ import com.pantau.cctv.ui.theme.PantauTheme
 import java.io.File
 import java.io.FileOutputStream
 import java.io.OutputStream
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 import okhttp3.Interceptor
@@ -175,6 +185,28 @@ class DashboardUiTest {
         val capturer = ActiveFrameSnapshotCapturer {
             AppResult.Failure(AppError.Validation("Offline test"))
         }
+        val locationProvider = LocationRegionProvider(
+            coordinateFetcher = object : DeviceCoordinateFetcher {
+                override fun hasLocationPermission(): Boolean = false
+                override suspend fun fetchBalancedLocation(): CoordinateFix? = null
+            },
+            manualCityPreferences = object : ManualCityPreferences {
+                private val flow = MutableStateFlow<String?>(null)
+                override val manualCityFlow: Flow<String?> = flow
+                override suspend fun saveManualCity(city: String?) { flow.value = city }
+            },
+            dispatcherProvider = dispatchers,
+            logger = logger
+        )
+        val routingRepo = object : RoutingRepository {
+            override suspend fun searchPlaces(query: String) = AppResult.Success(emptyList<GeocodingPlace>())
+            override suspend fun fetchDrivingRoute(origin: GeoPoint, destination: GeoPoint, originLabel: String, destinationLabel: String) =
+                AppResult.Failure(AppError.Validation("Offline"))
+            override fun observeSavedRoutes(): Flow<List<SavedRoute>> = MutableStateFlow(emptyList())
+            override suspend fun saveRoute(title: String, origin: GeoPoint, destination: GeoPoint, corridorRadiusMeters: Int) =
+                AppResult.Failure(AppError.Validation("Offline"))
+            override suspend fun deleteSavedRoute(id: String) = AppResult.Success(Unit)
+        }
 
         viewModelStore = ViewModelStore()
         val factory = object : ViewModelProvider.Factory {
@@ -184,6 +216,7 @@ class DashboardUiTest {
                     cameraRepository = repository,
                     harvester = harvester,
                     powerGuard = powerGuard,
+                    locationRegionProvider = locationProvider,
                     dispatcherProvider = dispatchers,
                     logger = logger
                 ) as T
@@ -200,6 +233,13 @@ class DashboardUiTest {
                     dispatcherProvider = dispatchers,
                     logger = logger
                 ) as T
+                modelClass.isAssignableFrom(MapRouteViewModel::class.java) -> MapRouteViewModel(
+                    cameraRepository = repository,
+                    routingRepository = routingRepo,
+                    locationRegionProvider = locationProvider,
+                    dispatcherProvider = dispatchers,
+                    logger = logger
+                ) as T
                 else -> throw IllegalArgumentException("Unknown VM")
             }
         }
@@ -213,6 +253,7 @@ class DashboardUiTest {
             viewModel = provider[DashboardViewModel::class.java],
             playerViewModel = provider[PlayerViewModel::class.java],
             snapshotsViewModel = provider[SnapshotsViewModel::class.java],
+            mapRouteViewModel = provider[MapRouteViewModel::class.java],
             surfaceHost = surfaceHost
         )
     }
@@ -232,6 +273,7 @@ class DashboardUiTest {
         viewModel: DashboardViewModel,
         playerViewModel: PlayerViewModel,
         snapshotsViewModel: SnapshotsViewModel,
+        mapRouteViewModel: MapRouteViewModel,
         surfaceHost: PlayerSurfaceHost
     ) {
         val metrics = context.resources.displayMetrics
@@ -245,6 +287,7 @@ class DashboardUiTest {
                     viewModel = viewModel,
                     playerViewModel = playerViewModel,
                     snapshotsViewModel = snapshotsViewModel,
+                    mapRouteViewModel = mapRouteViewModel,
                     surfaceHost = surfaceHost
                 )
             }

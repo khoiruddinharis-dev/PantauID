@@ -82,9 +82,14 @@ internal fun FilterAndSearchBar(
             verticalAlignment = Alignment.CenterVertically
         ) {
             item {
+                val nearbyLabel = if (state.isNearbyActive && state.nearbyCity != null) {
+                    "Sekitar Saya (${state.nearbyCity})"
+                } else {
+                    "Sekitar Saya"
+                }
                 FilterChip(
-                    selected = false,
-                    onClick = { onEvent(DashboardEvent.OpenTopSheet(ActiveTopSheet.NEARBY_HOOK)) },
+                    selected = state.isNearbyActive,
+                    onClick = { onEvent(DashboardEvent.OnNearbyChipClicked) },
                     leadingIcon = {
                         Icon(
                             imageVector = Icons.Rounded.LocationOn,
@@ -92,13 +97,13 @@ internal fun FilterAndSearchBar(
                             modifier = Modifier.size(16.dp)
                         )
                     },
-                    label = { Text("Sekitar Saya") },
+                    label = { Text(nearbyLabel) },
                     modifier = Modifier.testTag("chip_nearby_hook")
                 )
             }
             item {
                 FilterChip(
-                    selected = state.selectedCity == null,
+                    selected = !state.isNearbyActive && state.selectedCity == null,
                     onClick = { onEvent(DashboardEvent.SelectCity(null)) },
                     label = { Text("Semua (${state.allCamerasCount})") },
                     modifier = Modifier.testTag("chip_city_all")
@@ -106,7 +111,7 @@ internal fun FilterAndSearchBar(
             }
             items(state.regions, key = { "${it.city}-${it.province}" }) { region ->
                 FilterChip(
-                    selected = state.selectedCity == region.city,
+                    selected = !state.isNearbyActive && state.selectedCity == region.city,
                     onClick = { onEvent(DashboardEvent.SelectCity(region.city)) },
                     label = { Text("${region.city} (${region.totalCameras})") },
                     modifier = Modifier.testTag("chip_city_${region.city.lowercase()}")

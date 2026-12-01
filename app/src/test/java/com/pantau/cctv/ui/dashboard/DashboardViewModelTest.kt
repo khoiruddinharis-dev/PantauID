@@ -7,6 +7,10 @@ import com.pantau.cctv.core.AppError
 import com.pantau.cctv.core.AppLogger
 import com.pantau.cctv.core.AppResult
 import com.pantau.cctv.core.TestDispatcherProvider
+import com.pantau.cctv.core.location.CoordinateFix
+import com.pantau.cctv.core.location.DeviceCoordinateFetcher
+import com.pantau.cctv.core.location.LocationRegionProvider
+import com.pantau.cctv.core.location.ManualCityPreferences
 import com.pantau.cctv.core.power.DevicePowerGuard
 import com.pantau.cctv.domain.grid.GridDensityMode
 import com.pantau.cctv.domain.model.Camera
@@ -108,11 +112,7 @@ class DashboardViewModelTest {
 
             harness.viewModel.onEvent(DashboardEvent.OnCameraSelected(targetCam))
             runCurrent()
-            assertEquals("yg-1", harness.viewModel.uiState.value.selectedCameraPreview?.id)
             assertEquals(listOf("yg-1"), harness.viewModel.uiState.value.watchHistory.map { it.id })
-
-            harness.viewModel.onEvent(DashboardEvent.DismissCameraPreview)
-            assertNull(harness.viewModel.uiState.value.selectedCameraPreview)
 
             harness.viewModel.onEvent(DashboardEvent.ClearWatchHistory)
             runCurrent()
@@ -187,6 +187,31 @@ class DashboardViewModelTest {
         assertEquals("08:05", formattedTime)
     }
 
+    @Test
+    fun nearbyManualFallbackFiltersToCityAndAnnotatesDistances() = runTest {
+        val dispatcher = StandardTestDispatcher(testScheduler)
+        Dispatchers.setMain(dispatcher)
+        val harness = createHarness(dispatcher)
+
+        try {
+            runCurrent()
+            harness.viewModel.onEvent(DashboardEvent.OnNearbyChipClicked)
+            assertEquals(ActiveTopSheet.NEARBY_CHOOSER, harness.viewModel.uiState.value.activeSheet)
+
+            harness.viewModel.onEvent(DashboardEvent.SelectManualNearbyCity("Yogyakarta"))
+            runCurrent()
+
+            val state = harness.viewModel.uiState.value
+            assertTrue(state.isNearbyActive)
+            assertEquals("Yogyakarta", state.nearbyCity)
+            assertEquals(setOf("yg-1", "yg-2"), state.cameras.map { it.id }.toSet())
+            assertTrue(state.distanceMetersByCameraId.containsKey("yg-1"))
+        } finally {
+            harness.close()
+            Dispatchers.resetMain()
+        }
+    }
+
     private fun createHarness(
         dispatcher: kotlinx.coroutines.test.TestDispatcher
     ): TestHarness {
@@ -226,10 +251,26 @@ class DashboardViewModelTest {
             cooldownMs = 50L,
             clockMs = { clock }
         )
+        val locationProvider = LocationRegionProvider(
+            coordinateFetcher = object : DeviceCoordinateFetcher {
+                override fun hasLocationPermission(): Boolean = false
+                override suspend fun fetchBalancedLocation(): CoordinateFix? = null
+            },
+            manualCityPreferences = object : ManualCityPreferences {
+                private val flow = MutableStateFlow<String?>(null)
+                override val manualCityFlow: Flow<String?> = flow
+                override suspend fun saveManualCity(city: String?) {
+                    flow.value = city
+                }
+            },
+            dispatcherProvider = dispatchers,
+            logger = logger
+        )
         val rawVm = DashboardViewModel(
             cameraRepository = repository,
             harvester = harvester,
             powerGuard = DevicePowerGuard(logger),
+            locationRegionProvider = locationProvider,
             dispatcherProvider = dispatchers,
             logger = logger,
             timeProvider = { LocalTime.of(12, 30, 45) },

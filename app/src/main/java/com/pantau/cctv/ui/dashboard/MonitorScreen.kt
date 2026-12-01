@@ -96,7 +96,8 @@ fun MonitorScreen(
                     camera = camera,
                     thumbnail = state.thumbnails[camera.id],
                     onCardClick = { onEvent(DashboardEvent.OnCameraSelected(camera)) },
-                    onToggleFavorite = { onEvent(DashboardEvent.ToggleFavorite(camera.id)) }
+                    onToggleFavorite = { onEvent(DashboardEvent.ToggleFavorite(camera.id)) },
+                    distanceMeters = state.distanceMetersByCameraId[camera.id]
                 )
             }
         }

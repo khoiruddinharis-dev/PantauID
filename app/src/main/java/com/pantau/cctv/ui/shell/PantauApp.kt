@@ -13,6 +13,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.pantau.cctv.domain.grid.AdaptiveGridColumnCalculator
+import com.pantau.cctv.feature.maproute.MapRouteEvent
+import com.pantau.cctv.feature.maproute.MapRouteScreen
+import com.pantau.cctv.feature.maproute.MapRouteViewModel
 import com.pantau.cctv.feature.player.PlayerEvent
 import com.pantau.cctv.feature.player.PlayerScreen
 import com.pantau.cctv.feature.player.PlayerSurfaceHost
@@ -26,15 +29,15 @@ import com.pantau.cctv.ui.dashboard.DashboardViewModel
 import com.pantau.cctv.ui.dashboard.DirectoryListScreen
 import com.pantau.cctv.ui.dashboard.HealthStatusSheet
 import com.pantau.cctv.ui.dashboard.HomeScreen
-import com.pantau.cctv.ui.dashboard.HookInfoDialog
 import com.pantau.cctv.ui.dashboard.MonitorScreen
+import com.pantau.cctv.ui.dashboard.NearbyRegionChooserDialog
 import com.pantau.cctv.ui.dashboard.WatchHistorySheet
 import com.pantau.cctv.ui.navigation.AdaptiveScaffold
 import com.pantau.cctv.ui.navigation.PantauNavTab
 
 /**
- * Root adaptive application shell routing between Dashboard tabs, Snapshots gallery,
- * and the YouTube-style live [PlayerScreen] with full Picture-in-Picture support.
+ * Root adaptive application shell coordinating Dashboard tabs, Snapshots gallery,
+ * Open-Source Map Route Corridor, and YouTube-style live [PlayerScreen] with PiP.
  */
 @Composable
 fun PantauApp(
@@ -42,6 +45,7 @@ fun PantauApp(
     viewModel: DashboardViewModel,
     playerViewModel: PlayerViewModel,
     snapshotsViewModel: SnapshotsViewModel,
+    mapRouteViewModel: MapRouteViewModel,
     surfaceHost: PlayerSurfaceHost,
     isInPictureInPictureMode: Boolean = false,
     onRequestPip: () -> Unit = {},
@@ -50,6 +54,7 @@ fun PantauApp(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val playerState by playerViewModel.uiState.collectAsStateWithLifecycle()
     val snapshotsState by snapshotsViewModel.uiState.collectAsStateWithLifecycle()
+    val mapRouteState by mapRouteViewModel.uiState.collectAsStateWithLifecycle()
 
     if (playerState.isVisible && playerState.activeCamera != null) {
         PlayerScreen(
@@ -59,6 +64,20 @@ fun PantauApp(
             surfaceHost = surfaceHost,
             onRequestPip = onRequestPip,
             onEvent = playerViewModel::onEvent,
+            modifier = modifier
+        )
+        return
+    }
+
+    if (mapRouteState.isVisible) {
+        MapRouteScreen(
+            state = mapRouteState,
+            widthSizeClass = windowSizeClass.widthSizeClass,
+            onEvent = mapRouteViewModel::onEvent,
+            onOpenCorridorCamera = { camera ->
+                val playlistIds = mapRouteViewModel.buildPlaylistIdsForSelection(camera)
+                playerViewModel.onEvent(PlayerEvent.OpenCamera(camera, playlistCameraIds = playlistIds))
+            },
             modifier = modifier
         )
         return
@@ -94,12 +113,11 @@ fun PantauApp(
             Column(modifier = Modifier.fillMaxSize()) {
                 PantauTopBar(
                     onShortcutClick = { action ->
-                        val sheet = when (action) {
-                            QuickShortcutAction.ROUTE_MAP -> ActiveTopSheet.ROUTE_MAP_HOOK
-                            QuickShortcutAction.HISTORY -> ActiveTopSheet.HISTORY
-                            QuickShortcutAction.HEALTH -> ActiveTopSheet.HEALTH
+                        when (action) {
+                            QuickShortcutAction.ROUTE_MAP -> mapRouteViewModel.onEvent(MapRouteEvent.OpenScreen)
+                            QuickShortcutAction.HISTORY -> dispatchDashboardEvent(DashboardEvent.OpenTopSheet(ActiveTopSheet.HISTORY))
+                            QuickShortcutAction.HEALTH -> dispatchDashboardEvent(DashboardEvent.OpenTopSheet(ActiveTopSheet.HEALTH))
                         }
-                        dispatchDashboardEvent(DashboardEvent.OpenTopSheet(sheet))
                     }
                 )
 
@@ -172,9 +190,7 @@ private fun DashboardSheetHost(
         ActiveTopSheet.HISTORY -> {
             WatchHistorySheet(
                 history = uiState.watchHistory,
-                onSelectCamera = { cam ->
-                    onEvent(DashboardEvent.OnCameraSelected(cam))
-                },
+                onSelectCamera = { cam -> onEvent(DashboardEvent.OnCameraSelected(cam)) },
                 onClearHistory = { onEvent(DashboardEvent.ClearWatchHistory) },
                 onDismiss = { onEvent(DashboardEvent.DismissTopSheet) }
             )
@@ -186,18 +202,12 @@ private fun DashboardSheetHost(
                 onDismiss = { onEvent(DashboardEvent.DismissTopSheet) }
             )
         }
-        ActiveTopSheet.ROUTE_MAP_HOOK -> {
-            HookInfoDialog(
-                title = QuickShortcutAction.ROUTE_MAP.title,
-                message = QuickShortcutAction.ROUTE_MAP.description,
-                onDismiss = { onEvent(DashboardEvent.DismissTopSheet) }
-            )
-        }
-        ActiveTopSheet.NEARBY_HOOK -> {
-            HookInfoDialog(
-                title = "Kamera Sekitar Saya",
-                message = "Deteksi lokasi FusedLocation & filter radius kamera terdekat akan aktif pada Fase 5.",
-                onDismiss = { onEvent(DashboardEvent.DismissTopSheet) }
+        ActiveTopSheet.NEARBY_CHOOSER -> {
+            NearbyRegionChooserDialog(
+                regions = uiState.regions,
+                onGpsPermissionGranted = { onEvent(DashboardEvent.ActivateNearbyWithGps) },
+                onSelectManualCity = { city -> onEvent(DashboardEvent.SelectManualNearbyCity(city)) },
+                onDismiss = { onEvent(DashboardEvent.DismissNearbyPrompt) }
             )
         }
         ActiveTopSheet.NONE -> Unit

@@ -19,6 +19,9 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import com.pantau.cctv.di.PantauViewModelFactory
+import com.pantau.cctv.feature.maproute.DefaultPresetCorridors
+import com.pantau.cctv.feature.maproute.MapRouteEvent
+import com.pantau.cctv.feature.maproute.MapRouteViewModel
 import com.pantau.cctv.feature.player.PlayerEvent
 import com.pantau.cctv.feature.player.PlayerViewModel
 import com.pantau.cctv.feature.snapshots.SnapshotsViewModel
@@ -41,6 +44,7 @@ class MainActivity : ComponentActivity() {
     private val dashboardViewModel: DashboardViewModel by viewModels { viewModelFactory }
     private val playerViewModel: PlayerViewModel by viewModels { viewModelFactory }
     private val snapshotsViewModel: SnapshotsViewModel by viewModels { viewModelFactory }
+    private val mapRouteViewModel: MapRouteViewModel by viewModels { viewModelFactory }
 
     private var isInPipMode by mutableStateOf(false)
 
@@ -74,6 +78,7 @@ class MainActivity : ComponentActivity() {
                     viewModel = dashboardViewModel,
                     playerViewModel = playerViewModel,
                     snapshotsViewModel = snapshotsViewModel,
+                    mapRouteViewModel = mapRouteViewModel,
                     surfaceHost = appContainer.playerSurfaceHost,
                     isInPictureInPictureMode = isInPipMode,
                     onRequestPip = ::requestPictureInPicture
@@ -111,6 +116,19 @@ class MainActivity : ComponentActivity() {
             playerViewModel.openCameraById(targetCameraId)
             return
         }
+        val targetScreen = launchIntent?.getStringExtra(EXTRA_INITIAL_SCREEN)?.lowercase()
+        if (targetScreen == "map_route") {
+            if (playerViewModel.uiState.value.isVisible) {
+                playerViewModel.onEvent(PlayerEvent.ClosePlayer)
+            }
+            mapRouteViewModel.onEvent(MapRouteEvent.OpenScreen)
+            val presetId = launchIntent.getStringExtra(EXTRA_INITIAL_PRESET)?.trim()
+            val preset = DefaultPresetCorridors.entries.firstOrNull { it.id == presetId }
+            if (preset != null) {
+                mapRouteViewModel.onEvent(MapRouteEvent.RunPresetRoute(preset))
+            }
+            return
+        }
         val targetTab = when (launchIntent?.getStringExtra(EXTRA_INITIAL_TAB)?.lowercase()) {
             "home" -> PantauNavTab.HOME
             "monitor" -> PantauNavTab.MONITOR
@@ -122,6 +140,9 @@ class MainActivity : ComponentActivity() {
         if (targetTab != null) {
             if (playerViewModel.uiState.value.isVisible) {
                 playerViewModel.onEvent(PlayerEvent.ClosePlayer)
+            }
+            if (mapRouteViewModel.uiState.value.isVisible) {
+                mapRouteViewModel.onEvent(MapRouteEvent.CloseScreen)
             }
             dashboardViewModel.onEvent(DashboardEvent.SelectTab(targetTab))
         }
@@ -158,5 +179,7 @@ class MainActivity : ComponentActivity() {
         private const val TAG = "MainActivity"
         const val EXTRA_INITIAL_CAMERA_ID = "initial_camera_id"
         const val EXTRA_INITIAL_TAB = "initial_tab"
+        const val EXTRA_INITIAL_SCREEN = "initial_screen"
+        const val EXTRA_INITIAL_PRESET = "initial_preset"
     }
 }

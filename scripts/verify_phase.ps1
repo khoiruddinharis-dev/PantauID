@@ -357,6 +357,21 @@ try {
         Write-Host "Captured Snapshots Tab -> $snapPath ($($snapMeta.Width)x$($snapMeta.Height))"
     }
 
+    if ($PhaseName -eq "phase-5") {
+        Write-Host "Capturing Phase 5 Map & Corridor Route screenshots..."
+        Invoke-Adb -AdbPath $Adb -Serial $TargetSerial -Arguments @("shell", "am", "start", "-W", "-n", "$PackageName/.MainActivity", "--es", "initial_screen", "map_route", "--es", "initial_preset", "preset-jogja") | Out-Null
+        Start-Sleep -Seconds 6
+        $mLandPath = Join-Path $EvidenceDir "map_route_landscape.png"
+        $mLandMeta = Invoke-AdbScreencap -AdbPath $Adb -Serial $TargetSerial -OutputPath $mLandPath
+        Write-Host "Captured Map Route Landscape -> $mLandPath ($($mLandMeta.Width)x$($mLandMeta.Height))"
+
+        Invoke-Adb -AdbPath $Adb -Serial $TargetSerial -Arguments @("shell", "wm", "user-rotation", "lock", "0") | Out-Null
+        Start-Sleep -Seconds 3
+        $mPortPath = Join-Path $EvidenceDir "map_route_portrait.png"
+        $mPortMeta = Invoke-AdbScreencap -AdbPath $Adb -Serial $TargetSerial -OutputPath $mPortPath
+        Write-Host "Captured Map Route Portrait -> $mPortPath ($($mPortMeta.Width)x$($mPortMeta.Height))"
+    }
+
     # Restore orientation settings cleanly
     Invoke-Adb -AdbPath $Adb -Serial $TargetSerial -Arguments @("shell", "wm", "user-rotation", "free") | Out-Null
 

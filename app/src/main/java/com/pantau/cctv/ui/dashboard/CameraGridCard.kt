@@ -47,6 +47,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
+import com.pantau.cctv.core.location.DistanceFormatter
 import com.pantau.cctv.domain.model.Camera
 import com.pantau.cctv.engine.thumbnail.ThumbnailEntry
 import com.pantau.cctv.engine.thumbnail.ThumbnailStatus
@@ -61,7 +62,8 @@ fun CameraGridCard(
     thumbnail: ThumbnailEntry?,
     onCardClick: () -> Unit,
     onToggleFavorite: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    distanceMeters: Double? = null
 ) {
     val statusColors = LocalPantauStatusColors.current
     val compactRes = TimeLabelFormatter.formatCompactResolution(camera.nativeResolution)
@@ -228,6 +230,12 @@ fun CameraGridCard(
                     )
                     Spacer(modifier = Modifier.width(6.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        if (distanceMeters != null) {
+                            MetaBadge(
+                                text = DistanceFormatter.formatBadge(distanceMeters),
+                                modifier = Modifier.testTag("distance_badge_${camera.id}")
+                            )
+                        }
                         MetaBadge(text = camera.protocol.name)
                         if (compactRes != null) {
                             MetaBadge(text = compactRes)
@@ -269,10 +277,11 @@ private fun ThumbnailShimmerPlaceholder(isError: Boolean) {
 }
 
 @Composable
-private fun MetaBadge(text: String) {
+private fun MetaBadge(text: String, modifier: Modifier = Modifier) {
     Surface(
         shape = RoundedCornerShape(6.dp),
-        color = MaterialTheme.colorScheme.surfaceVariant
+        color = MaterialTheme.colorScheme.surfaceVariant,
+        modifier = modifier
     ) {
         Text(
             text = text,

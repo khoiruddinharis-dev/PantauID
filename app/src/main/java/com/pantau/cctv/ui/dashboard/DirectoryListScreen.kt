@@ -42,6 +42,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.pantau.cctv.core.location.DistanceFormatter
 import com.pantau.cctv.domain.model.Camera
 import com.pantau.cctv.ui.theme.LocalPantauStatusColors
 
@@ -138,6 +139,7 @@ fun DirectoryListScreen(
             items(cityCameras, key = { "list_${it.id}" }) { camera ->
                 DirectoryCameraRow(
                     camera = camera,
+                    distanceMeters = state.distanceMetersByCameraId[camera.id],
                     onClick = { onEvent(DashboardEvent.OnCameraSelected(camera)) },
                     onToggleFavorite = { onEvent(DashboardEvent.ToggleFavorite(camera.id)) }
                 )
@@ -149,6 +151,7 @@ fun DirectoryListScreen(
 @Composable
 private fun DirectoryCameraRow(
     camera: Camera,
+    distanceMeters: Double?,
     onClick: () -> Unit,
     onToggleFavorite: () -> Unit
 ) {
@@ -185,6 +188,10 @@ private fun DirectoryCameraRow(
                 )
                 val subtitle = buildString {
                     append(camera.city)
+                    if (distanceMeters != null) {
+                        append(" · ")
+                        append(DistanceFormatter.formatBadge(distanceMeters))
+                    }
                     append(" · ")
                     append(camera.protocol.name)
                     if (compactRes != null) {

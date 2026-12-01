@@ -60,10 +60,10 @@ class AdaptiveShellLaunchTest {
     }
 
     @Test
-    fun topBarShortcutOpensAndDismissesInfoDialog() {
+    fun topBarShortcutOpensAndClosesMapRouteScreen() {
         composeRule.onNodeWithTag("shortcut_route_map").performClick()
-        composeRule.onNodeWithText("Peta Rute").assertIsDisplayed()
-        composeRule.onNodeWithText("Tutup").performClick()
-        composeRule.onNodeWithText("Tutup").assertDoesNotExist()
+        composeRule.onNodeWithTag("map_route_screen").assertIsDisplayed()
+        composeRule.onNodeWithTag("map_route_btn_back").performClick()
+        composeRule.onNodeWithTag("pantau_title").assertIsDisplayed()
     }
 }
