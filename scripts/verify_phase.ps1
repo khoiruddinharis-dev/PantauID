@@ -461,6 +461,24 @@ try {
         Start-Sleep -Seconds 2
     }
 
+    if ($PhaseName -eq "phase-8") {
+        Write-Host "Capturing Phase 8 Wi-Fi Only & Daily Catalog Auto-Sync Settings screenshots..."
+        Invoke-Adb -AdbPath $Adb -Serial $TargetSerial -Arguments @("shell", "wm", "user-rotation", "lock", "1") | Out-Null
+        Invoke-Adb -AdbPath $Adb -Serial $TargetSerial -Arguments @("shell", "am", "force-stop", $PackageName) | Out-Null
+        Start-Sleep -Milliseconds 400
+        Invoke-Adb -AdbPath $Adb -Serial $TargetSerial -Arguments @("shell", "am", "start", "-W", "-n", "$PackageName/.MainActivity", "--es", "initial_tab", "more") | Out-Null
+        Start-Sleep -Seconds 3
+        $p8LandPath = Join-Path $EvidenceDir "settings_wifi_and_sync_landscape.png"
+        $p8LandMeta = Invoke-AdbScreencap -AdbPath $Adb -Serial $TargetSerial -OutputPath $p8LandPath
+        Write-Host "Captured Settings Phase 8 Landscape -> $p8LandPath ($($p8LandMeta.Width)x$($p8LandMeta.Height))"
+
+        Invoke-Adb -AdbPath $Adb -Serial $TargetSerial -Arguments @("shell", "wm", "user-rotation", "lock", "0") | Out-Null
+        Start-Sleep -Seconds 3
+        $p8PortPath = Join-Path $EvidenceDir "settings_wifi_and_sync_portrait.png"
+        $p8PortMeta = Invoke-AdbScreencap -AdbPath $Adb -Serial $TargetSerial -OutputPath $p8PortPath
+        Write-Host "Captured Settings Phase 8 Portrait -> $p8PortPath ($($p8PortMeta.Width)x$($p8PortMeta.Height))"
+    }
+
     # Restore orientation settings cleanly
     Invoke-Adb -AdbPath $Adb -Serial $TargetSerial -Arguments @("shell", "wm", "user-rotation", "free") | Out-Null
 

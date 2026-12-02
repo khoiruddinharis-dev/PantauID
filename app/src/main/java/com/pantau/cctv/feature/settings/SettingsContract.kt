@@ -38,9 +38,11 @@ sealed interface SettingsEvent {
     data class SelectDefaultQuality(val quality: DefaultVideoQuality) : SettingsEvent
     data class SetPauseOnLowBattery(val enabled: Boolean) : SettingsEvent
     data class SetConserveOnMetered(val enabled: Boolean) : SettingsEvent
+    data class SetWifiOnlyThumbnails(val enabled: Boolean) : SettingsEvent
     data class SelectDefaultCorridorRadius(val radiusMeters: Int) : SettingsEvent
     data class SelectThemeMode(val mode: AppThemeMode) : SettingsEvent
     data class UpdateRemoteCatalogUrl(val url: String) : SettingsEvent
+    data class SetAutoSyncCatalog(val enabled: Boolean) : SettingsEvent
     data object SyncRemoteCatalog : SettingsEvent
     data object OpenManualCameraDialog : SettingsEvent
     data object DismissManualCameraDialog : SettingsEvent

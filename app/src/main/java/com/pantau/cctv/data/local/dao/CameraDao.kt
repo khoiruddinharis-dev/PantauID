@@ -121,7 +121,8 @@ interface CameraDao {
     @Transaction
     suspend fun mergeCatalogPreservingUserState(
         incoming: List<CameraEntity>,
-        pruneNonUserMissing: Boolean = false
+        pruneNonUserMissing: Boolean = false,
+        checkedAtMs: Long = 0L
     ) {
         val existingAll = getAllOnce()
         val existingById = existingAll.associateBy { it.id }
@@ -133,8 +134,8 @@ interface CameraDao {
             } else {
                 cam.copy(
                     isFavorite = prev.isFavorite,
-                    isOnline = prev.isOnline,
-                    lastCheckedAt = prev.lastCheckedAt,
+                    isOnline = cam.isOnline,
+                    lastCheckedAt = if (checkedAtMs > 0L) checkedAtMs else prev.lastCheckedAt,
                     lastWatchedAt = prev.lastWatchedAt,
                     isCustom = prev.isCustom
                 )
@@ -143,8 +144,14 @@ interface CameraDao {
         upsertAll(merged)
         if (pruneNonUserMissing && incoming.isNotEmpty()) {
             existingAll.forEach { prev ->
-                if (prev.id !in incomingIds && !prev.isCustom && !prev.isFavorite && prev.lastWatchedAt == null) {
-                    deleteById(prev.id)
+                if (prev.id !in incomingIds && !prev.isCustom) {
+                    if (prev.isFavorite || prev.lastWatchedAt != null) {
+                        if (prev.isOnline) {
+                            updateHealth(prev.id, isOnline = false, checkedAt = checkedAtMs)
+                        }
+                    } else {
+                        deleteById(prev.id)
+                    }
                 }
             }
         }

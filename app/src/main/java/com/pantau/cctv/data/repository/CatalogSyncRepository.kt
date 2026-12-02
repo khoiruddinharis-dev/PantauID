@@ -168,9 +168,16 @@ class CatalogSyncRepository(
         when (val parsed = catalogParser.parse(payload)) {
             is AppResult.Failure -> parsed
             is AppResult.Success -> {
+                if (parsed.value.cameras.isEmpty()) {
+                    return@withContext AppResult.Failure(AppError.Parse("Katalog jarak jauh kosong (0 kamera)"))
+                }
                 try {
                     val incoming = parsed.value.cameras.map { CameraEntity.fromDomain(it) }
-                    cameraDao.mergeCatalogPreservingUserState(incoming)
+                    cameraDao.mergeCatalogPreservingUserState(
+                        incoming = incoming,
+                        pruneNonUserMissing = true,
+                        checkedAtMs = clockMs()
+                    )
                     logger.info(TAG, "Transactionally synced ${incoming.size} cameras from $trimmedUrl")
                     AppResult.Success(incoming.size)
                 } catch (e: Exception) {

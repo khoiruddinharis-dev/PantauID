@@ -24,6 +24,8 @@ import androidx.media3.ui.PlayerView
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.work.WorkInfo
+import androidx.work.WorkManager
 import com.pantau.cctv.core.AndroidAppLogger
 import com.pantau.cctv.core.AppError
 import com.pantau.cctv.core.AppResult
@@ -33,6 +35,8 @@ import com.pantau.cctv.core.location.DeviceCoordinateFetcher
 import com.pantau.cctv.core.location.LocationRegionProvider
 import com.pantau.cctv.core.location.ManualCityPreferences
 import com.pantau.cctv.core.power.DevicePowerGuard
+import com.pantau.cctv.core.sync.CatalogSyncScheduler
+import com.pantau.cctv.core.sync.WorkManagerCatalogSyncScheduler
 import com.pantau.cctv.data.local.PantauDatabase
 import com.pantau.cctv.data.local.entity.SavedRouteEntity
 import com.pantau.cctv.data.remote.CameraCatalogParser
@@ -89,6 +93,10 @@ class SettingsAndSavedCommutesUiTest {
 
     @After
     fun tearDown() {
+        runCatching {
+            val ctx = ApplicationProvider.getApplicationContext<Context>()
+            WorkManager.getInstance(ctx).cancelUniqueWork(CatalogSyncScheduler.UNIQUE_WORK_NAME)
+        }
         stores.forEach { it.clear() }
         coordinators.forEach { it.shutdown() }
         harvesters.forEach { it.shutdown() }
@@ -134,6 +142,37 @@ class SettingsAndSavedCommutesUiTest {
         composeRule.onNodeWithTag("settings_quality_FULL_HD_1080").performClick()
         composeRule.onNodeWithTag("settings_radius_500").performClick()
         composeRule.onNodeWithTag("settings_theme_DARK").performClick()
+
+        // Enable Wi-Fi-only thumbnails switch and verify PowerGuard persistence
+        composeRule.onNodeWithTag("settings_screen").performScrollToNode(hasTestTag("switch_wifi_only_thumbnails"))
+        composeRule.onNodeWithTag("switch_wifi_only_thumbnails").performClick()
+        composeRule.waitUntil(3_000L) {
+            harness.settingsVm.uiState.value.settings.wifiOnlyThumbnails
+        }
+
+        // Enter HTTPS catalog URL -> WorkManager schedules daily Wi-Fi unique work; toggle OFF cancels cleanly
+        val ctx = ApplicationProvider.getApplicationContext<Context>()
+        val wm = WorkManager.getInstance(ctx)
+        composeRule.onNodeWithTag("settings_screen").performScrollToNode(hasTestTag("settings_remote_catalog_input"))
+        composeRule.onNodeWithTag("settings_remote_catalog_input")
+            .performTextInput("https://raw.githubusercontent.com/pantauid/catalog/main/docs/catalog/pantauid_catalog_v2.json")
+        composeRule.waitUntil(5_000L) {
+            wm.getWorkInfosForUniqueWork(CatalogSyncScheduler.UNIQUE_WORK_NAME).get()
+                .any { it.state == WorkInfo.State.ENQUEUED }
+        }
+        composeRule.onNodeWithTag("settings_screen").performScrollToNode(hasTestTag("switch_auto_sync_catalog"))
+        composeRule.onNodeWithTag("switch_auto_sync_catalog").performClick()
+        composeRule.waitUntil(5_000L) {
+            !harness.settingsVm.uiState.value.settings.autoSyncCatalogEnabled &&
+                wm.getWorkInfosForUniqueWork(CatalogSyncScheduler.UNIQUE_WORK_NAME).get()
+                    .none { it.state == WorkInfo.State.ENQUEUED || it.state == WorkInfo.State.RUNNING }
+        }
+        composeRule.onNodeWithTag("switch_auto_sync_catalog").performClick()
+        composeRule.waitUntil(5_000L) {
+            harness.settingsVm.uiState.value.settings.autoSyncCatalogEnabled &&
+                wm.getWorkInfosForUniqueWork(CatalogSyncScheduler.UNIQUE_WORK_NAME).get()
+                    .any { it.state == WorkInfo.State.ENQUEUED }
+        }
 
         // Verify Clear Cache drops cached WebP bytes to 0 B
         composeRule.onNodeWithTag("settings_screen").performScrollToNode(hasTestTag("btn_clear_cache"))
@@ -240,8 +279,9 @@ class SettingsAndSavedCommutesUiTest {
             logger = logger
         ).also { harvesters.add(it) }
 
+        val scheduler = WorkManagerCatalogSyncScheduler(context, logger)
         val settingsRepo = InMemoryAppSettingsRepository()
-        val coordinator = SettingsRuntimeCoordinator(settingsRepo, powerGuard, diskCache, harvester, dispatchers).also {
+        val coordinator = SettingsRuntimeCoordinator(settingsRepo, powerGuard, diskCache, harvester, dispatchers, scheduler).also {
             it.start()
             coordinators.add(it)
         }
@@ -300,7 +340,7 @@ class SettingsAndSavedCommutesUiTest {
                     repo, routingRepo, locationProvider, dispatchers, logger, settingsRepo.settings
                 ) as T
                 modelClass.isAssignableFrom(SettingsViewModel::class.java) -> SettingsViewModel(
-                    settingsRepo, repo, healthChecker, diskCache, harvester, dispatchers, logger
+                    settingsRepo, repo, healthChecker, diskCache, harvester, dispatchers, logger, scheduler
                 ) as T
                 else -> throw IllegalArgumentException("Unknown VM")
             }

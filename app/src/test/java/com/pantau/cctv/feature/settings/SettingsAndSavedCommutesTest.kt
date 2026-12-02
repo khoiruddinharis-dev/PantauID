@@ -14,6 +14,7 @@ import com.pantau.cctv.core.location.LocationRegionProvider
 import com.pantau.cctv.core.location.ManualCityPreferences
 import com.pantau.cctv.core.power.DevicePowerGuard
 import com.pantau.cctv.core.power.PowerPauseReason
+import com.pantau.cctv.core.sync.CatalogSyncScheduler
 import com.pantau.cctv.data.remote.CameraHealthChecker
 import com.pantau.cctv.data.repository.InMemoryAppSettingsRepository
 import com.pantau.cctv.domain.model.Camera
@@ -234,6 +235,54 @@ class SettingsAndSavedCommutesTest {
         }
     }
 
+    @Test
+    fun wifiOnlyToggleAndAutoSyncSchedulerPersistAndRecordLastSyncSummary() = runTest {
+        val dispatcher = StandardTestDispatcher(testScheduler)
+        Dispatchers.setMain(dispatcher)
+        val harness = createHarness(dispatcher)
+
+        try {
+            runCurrent()
+
+            // Enable Wi-Fi-only thumbnails -> reflected in AppSettings and PowerGuard
+            harness.settingsVm.onEvent(SettingsEvent.SetWifiOnlyThumbnails(true))
+            runCurrent()
+            assertTrue(harness.settingsVm.uiState.value.settings.wifiOnlyThumbnails)
+            assertTrue(harness.powerGuard.policyState.value.wifiOnlyThumbnailsEnabled)
+
+            harness.powerGuard.updateNetworkState(isMetered = true, isUnmeteredWifi = false)
+            assertFalse(harness.powerGuard.policyState.value.canHarvest)
+            assertEquals(PowerPauseReason.WIFI_ONLY_REQUIRED, harness.powerGuard.policyState.value.pauseReason)
+
+            harness.powerGuard.updateNetworkState(isMetered = false, isUnmeteredWifi = true)
+            assertTrue(harness.powerGuard.policyState.value.canHarvest)
+
+            // Persist HTTPS catalog URL + enable Auto-Sync -> scheduler invoked cleanly
+            val rawUrl = "https://raw.githubusercontent.com/pantauid/catalog/main/docs/catalog/pantauid_catalog_v2.json"
+            harness.settingsVm.onEvent(SettingsEvent.UpdateRemoteCatalogUrl(rawUrl))
+            harness.settingsVm.onEvent(SettingsEvent.SetAutoSyncCatalog(true))
+            runCurrent()
+            assertEquals(rawUrl, harness.settingsVm.uiState.value.settings.remoteCatalogUrl)
+            assertTrue(harness.settingsVm.uiState.value.settings.autoSyncCatalogEnabled)
+            assertEquals(true to rawUrl, harness.scheduler.calls.last())
+
+            // Trigger manual sync -> updates lastCatalogSyncEpochMs & summary
+            harness.settingsVm.onEvent(SettingsEvent.SyncRemoteCatalog)
+            runCurrent()
+            assertEquals("2 kamera aktif · Berhasil", harness.settingsVm.uiState.value.settings.lastCatalogSyncSummary)
+            assertNotNull(harness.settingsVm.uiState.value.settings.lastCatalogSyncEpochMs)
+
+            // Disable auto-sync -> scheduler cancels unique work
+            harness.settingsVm.onEvent(SettingsEvent.SetAutoSyncCatalog(false))
+            runCurrent()
+            assertFalse(harness.settingsVm.uiState.value.settings.autoSyncCatalogEnabled)
+            assertEquals(false to rawUrl, harness.scheduler.calls.last())
+        } finally {
+            harness.close()
+            Dispatchers.resetMain()
+        }
+    }
+
     private class Harness(
         val settingsRepo: InMemoryAppSettingsRepository,
         val settingsCoordinator: SettingsRuntimeCoordinator,
@@ -246,6 +295,7 @@ class SettingsAndSavedCommutesTest {
         val mapRouteVm: MapRouteViewModel,
         val playerVm: PlayerViewModel,
         val settingsVm: SettingsViewModel,
+        val scheduler: RecordingCatalogSyncScheduler,
         private val store: ViewModelStore,
         val qualityCapture: () -> QualityTier?
     ) {
@@ -280,8 +330,9 @@ class SettingsAndSavedCommutesTest {
             cooldownMs = 10L,
             clockMs = { clock++ }
         )
+        val scheduler = RecordingCatalogSyncScheduler()
         val settingsRepo = InMemoryAppSettingsRepository()
-        val coordinator = SettingsRuntimeCoordinator(settingsRepo, powerGuard, diskCache, harvester, dispatchers).apply {
+        val coordinator = SettingsRuntimeCoordinator(settingsRepo, powerGuard, diskCache, harvester, dispatchers, scheduler).apply {
             start()
         }
         val cameraRepo = FakeCameraRepo()
@@ -322,7 +373,7 @@ class SettingsAndSavedCommutesTest {
             playerController, cameraRepo, { AppResult.Failure(AppError.Validation("Offline")) },
             harvester.playerSuspended, dispatchers, logger, defaultQualityProvider = { coordinator.currentDefaultQualityTier() }
         )
-        val rawSettings = SettingsViewModel(settingsRepo, cameraRepo, healthChecker, diskCache, harvester, dispatchers, logger)
+        val rawSettings = SettingsViewModel(settingsRepo, cameraRepo, healthChecker, diskCache, harvester, dispatchers, logger, scheduler, clockMs = { 1_750_000_000_000L })
         val factory = object : ViewModelProvider.Factory {
             @Suppress("UNCHECKED_CAST")
             override fun <T : ViewModel> create(modelClass: Class<T>): T = when {
@@ -346,9 +397,17 @@ class SettingsAndSavedCommutesTest {
             mapRouteVm = provider[MapRouteViewModel::class.java],
             playerVm = provider[PlayerViewModel::class.java],
             settingsVm = provider[SettingsViewModel::class.java],
+            scheduler = scheduler,
             store = store,
             qualityCapture = { capturedQuality }
         )
+    }
+
+    private class RecordingCatalogSyncScheduler : CatalogSyncScheduler {
+        val calls = mutableListOf<Pair<Boolean, String>>()
+        override fun syncSchedule(autoSyncEnabled: Boolean, remoteCatalogUrl: String) {
+            calls.add(autoSyncEnabled to remoteCatalogUrl)
+        }
     }
 
     private class FakeCameraRepo : CameraRepository {

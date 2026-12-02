@@ -50,4 +50,34 @@ class DevicePowerGuardTest {
         guard.updateMeteredNetwork(true)
         assertEquals(480_000L, guard.policyState.value.effectiveTtlMs(baseTtl))
     }
+
+    @Test
+    fun wifiOnlyThumbnailsPausesOnCellularAndHotspotAndAllowsUnmeteredWifi() {
+        val guard = DevicePowerGuard(logger = PowerTestLogger())
+
+        // Default wifiOnlyThumbnails=false keeps legacy 2x TTL behavior on metered networks
+        guard.updateNetworkState(isMetered = true, isUnmeteredWifi = false)
+        assertTrue(guard.policyState.value.canHarvest)
+        assertEquals(480_000L, guard.policyState.value.effectiveTtlMs(240_000L))
+
+        // Enabling Wi-Fi only on metered hotspot/Wi-Fi immediately pauses with WIFI_ONLY_REQUIRED
+        guard.updateSettingsPolicy(
+            pauseOnLowBattery = true,
+            conserveOnMetered = true,
+            manualOnlyMode = false,
+            wifiOnlyThumbnails = true
+        )
+        assertFalse(guard.policyState.value.canHarvest)
+        assertEquals(PowerPauseReason.WIFI_ONLY_REQUIRED, guard.policyState.value.pauseReason)
+
+        // Cellular (unmetered flag false, non-Wi-Fi) also pauses under Wi-Fi only mode
+        guard.updateNetworkState(isMetered = false, isUnmeteredWifi = false)
+        assertFalse(guard.policyState.value.canHarvest)
+        assertEquals(PowerPauseReason.WIFI_ONLY_REQUIRED, guard.policyState.value.pauseReason)
+
+        // Switching to standard unmetered Wi-Fi resumes harvesting normally
+        guard.updateNetworkState(isMetered = false, isUnmeteredWifi = true)
+        assertTrue(guard.policyState.value.canHarvest)
+        assertNull(guard.policyState.value.pauseReason)
+    }
 }

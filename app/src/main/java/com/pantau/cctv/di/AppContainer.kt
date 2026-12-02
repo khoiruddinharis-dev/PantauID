@@ -14,6 +14,8 @@ import com.pantau.cctv.core.location.FusedLocationCoordinateFetcher
 import com.pantau.cctv.core.location.LocationRegionProvider
 import com.pantau.cctv.core.power.AndroidDevicePowerMonitor
 import com.pantau.cctv.core.power.DevicePowerGuard
+import com.pantau.cctv.core.sync.CatalogSyncScheduler
+import com.pantau.cctv.core.sync.WorkManagerCatalogSyncScheduler
 import com.pantau.cctv.data.local.PantauDatabase
 import com.pantau.cctv.data.local.PantauDatabaseMigrations
 import com.pantau.cctv.data.remote.CameraCatalogParser
@@ -51,6 +53,7 @@ interface AppContainer {
     val healthChecker: CameraHealthChecker
     val cameraRepository: CameraRepository
     val appSettingsRepository: AppSettingsRepository
+    val catalogSyncScheduler: CatalogSyncScheduler
     val settingsCoordinator: SettingsRuntimeCoordinator
     val devicePowerGuard: DevicePowerGuard
     val powerMonitor: AndroidDevicePowerMonitor
@@ -130,13 +133,21 @@ class DefaultAppContainer(
         DevicePowerGuard(logger = logger)
     }
 
+    override val catalogSyncScheduler: CatalogSyncScheduler by lazy {
+        WorkManagerCatalogSyncScheduler(
+            context = appContext,
+            logger = logger
+        )
+    }
+
     override val settingsCoordinator: SettingsRuntimeCoordinator by lazy {
         SettingsRuntimeCoordinator(
             settingsRepository = appSettingsRepository,
             powerGuard = devicePowerGuard,
             thumbnailDiskCache = thumbnailDiskCache,
             thumbnailHarvester = thumbnailHarvester,
-            dispatcherProvider = dispatcherProvider
+            dispatcherProvider = dispatcherProvider,
+            catalogSyncScheduler = catalogSyncScheduler
         )
     }
 

@@ -21,6 +21,13 @@
     <fields>;
 }
 
+# AndroidX WorkManager
+-keep class * extends androidx.work.CoroutineWorker {
+    public <init>(android.content.Context, androidx.work.WorkerParameters);
+}
+-keep class * extends androidx.work.WorkerFactory
+-dontwarn androidx.work.**
+
 # Media3 / ExoPlayer & OkHttp DataSource
 -keep class androidx.media3.** { *; }
 -dontwarn androidx.media3.**

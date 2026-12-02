@@ -48,9 +48,13 @@ data class AppSettings(
     val defaultQuality: DefaultVideoQuality = DefaultVideoQuality.AUTO,
     val pauseOnLowBattery: Boolean = true,
     val conserveOnMeteredNetwork: Boolean = true,
+    val wifiOnlyThumbnails: Boolean = false,
     val defaultCorridorRadiusMeters: Int = 200,
     val themeMode: AppThemeMode = AppThemeMode.SYSTEM,
-    val remoteCatalogUrl: String = ""
+    val remoteCatalogUrl: String = "",
+    val autoSyncCatalogEnabled: Boolean = remoteCatalogUrl.isNotBlank(),
+    val lastCatalogSyncEpochMs: Long? = null,
+    val lastCatalogSyncSummary: String? = null
 )
 
 interface AppSettingsRepository {
@@ -60,7 +64,10 @@ interface AppSettingsRepository {
     suspend fun setDefaultQuality(quality: DefaultVideoQuality)
     suspend fun setPauseOnLowBattery(enabled: Boolean)
     suspend fun setConserveOnMeteredNetwork(enabled: Boolean)
+    suspend fun setWifiOnlyThumbnails(enabled: Boolean)
     suspend fun setDefaultCorridorRadiusMeters(radiusMeters: Int)
     suspend fun setThemeMode(mode: AppThemeMode)
     suspend fun setRemoteCatalogUrl(url: String)
+    suspend fun setAutoSyncCatalogEnabled(enabled: Boolean)
+    suspend fun recordCatalogSyncStatus(epochMs: Long, summary: String)
 }

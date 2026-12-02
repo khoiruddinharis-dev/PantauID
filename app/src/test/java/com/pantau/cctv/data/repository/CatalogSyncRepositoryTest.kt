@@ -24,6 +24,9 @@ import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -490,5 +493,135 @@ class CatalogSyncRepositoryTest {
         val preservedCustom = dao.getById("custom-home")!!
         assertTrue(preservedCustom.isCustom)
         assertTrue(preservedCustom.isFavorite)
+    }
+
+    @Test
+    fun remoteSyncUpdatesChangedUrlsAddsNewPrunesStaleNonUserAndMarksMissingFavoritesOfflineWhileKeepingCustom() = runTest {
+        val dao = InMemoryFakeCameraDao()
+        val dispatcherProvider = TestDispatcherProvider(StandardTestDispatcher(testScheduler))
+        val logger = RepoTestLogger()
+        dao.upsertAll(
+            listOf(
+                CameraEntity(
+                    id = "cam-updated",
+                    name = "Simpang Lama",
+                    city = "Bandung",
+                    province = "Jawa Barat",
+                    streamUrl = "https://old.example.org/cam.m3u8",
+                    snapshotUrl = null,
+                    protocol = "HLS",
+                    latitude = -6.91,
+                    longitude = 107.61,
+                    refererHeader = null,
+                    userAgentHeader = null,
+                    isFavorite = true,
+                    isOnline = true,
+                    lastCheckedAt = 10L,
+                    lastWatchedAt = 100_000L,
+                    nativeResolution = null,
+                    isCustom = false
+                ),
+                CameraEntity(
+                    id = "cam-stale-plain",
+                    name = "Kamera Mati",
+                    city = "Bandung",
+                    province = "Jawa Barat",
+                    streamUrl = "https://old.example.org/dead.m3u8",
+                    snapshotUrl = null,
+                    protocol = "HLS",
+                    latitude = -6.92,
+                    longitude = 107.62,
+                    refererHeader = null,
+                    userAgentHeader = null,
+                    isFavorite = false,
+                    isOnline = true,
+                    lastCheckedAt = 10L,
+                    lastWatchedAt = null,
+                    nativeResolution = null,
+                    isCustom = false
+                ),
+                CameraEntity(
+                    id = "cam-stale-fav",
+                    name = "Favorit Hilang dari Feed",
+                    city = "Bandung",
+                    province = "Jawa Barat",
+                    streamUrl = "https://old.example.org/favdead.m3u8",
+                    snapshotUrl = null,
+                    protocol = "HLS",
+                    latitude = -6.93,
+                    longitude = 107.63,
+                    refererHeader = null,
+                    userAgentHeader = null,
+                    isFavorite = true,
+                    isOnline = true,
+                    lastCheckedAt = 10L,
+                    lastWatchedAt = 200_000L,
+                    nativeResolution = null,
+                    isCustom = false
+                ),
+                CameraEntity(
+                    id = "custom-user",
+                    name = "Kamera RT Manual",
+                    city = "Bekasi",
+                    province = "Jawa Barat",
+                    streamUrl = "https://user.example.org/rt.m3u8",
+                    snapshotUrl = null,
+                    protocol = "HLS",
+                    latitude = -6.24,
+                    longitude = 106.99,
+                    refererHeader = null,
+                    userAgentHeader = null,
+                    isFavorite = false,
+                    isOnline = true,
+                    lastCheckedAt = 10L,
+                    lastWatchedAt = null,
+                    nativeResolution = null,
+                    isCustom = true
+                )
+            )
+        )
+
+        val repo = CatalogSyncRepository(
+            cameraDao = dao,
+            catalogParser = CameraCatalogParser(logger),
+            healthChecker = CameraHealthChecker(OkHttpClient(), dispatcherProvider, logger),
+            okHttpClient = OkHttpClient(),
+            seedJsonProvider = { "[]" },
+            dispatcherProvider = dispatcherProvider,
+            logger = logger,
+            clockMs = { 777_000L }
+        )
+
+        server.enqueue(
+            MockResponse().setResponseCode(200).setBody(
+                """
+                [
+                  {"id":"cam-updated","name":"Simpang Baru","city":"Bandung","province":"Jawa Barat","streamUrl":"https://new.example.org/v2.m3u8"},
+                  {"id":"cam-new","name":"Simpang Tambahan","city":"Kota Bogor","province":"Jawa Barat","streamUrl":"https://new.example.org/bogor.m3u8"}
+                ]
+                """.trimIndent()
+            )
+        )
+
+        val syncRes = repo.syncFromRemoteUrl(server.url("/pantauid_catalog_v2.json").toString())
+        assertEquals(AppResult.Success(2), syncRes)
+
+        val updated = dao.getById("cam-updated")!!
+        assertEquals("https://new.example.org/v2.m3u8", updated.streamUrl)
+        assertEquals("Simpang Baru", updated.name)
+        assertTrue(updated.isFavorite)
+        assertEquals(100_000L, updated.lastWatchedAt)
+
+        assertNotNull(dao.getById("cam-new"))
+        assertNull(dao.getById("cam-stale-plain"))
+
+        val staleFav = dao.getById("cam-stale-fav")!!
+        assertFalse(staleFav.isOnline)
+        assertTrue(staleFav.isFavorite)
+        assertEquals(200_000L, staleFav.lastWatchedAt)
+
+        val custom = dao.getById("custom-user")!!
+        assertTrue(custom.isCustom)
+        assertTrue(custom.isOnline)
     }
 }

@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.pantau.cctv.core.AppLogger
 import com.pantau.cctv.core.AppResult
 import com.pantau.cctv.core.DispatcherProvider
+import com.pantau.cctv.core.sync.CatalogSyncScheduler
 import com.pantau.cctv.data.remote.CameraCatalogParser
 import com.pantau.cctv.data.remote.CameraHealthChecker
 import com.pantau.cctv.domain.model.Camera
@@ -13,6 +14,7 @@ import com.pantau.cctv.domain.repository.ManualCameraInput
 import com.pantau.cctv.domain.settings.AppSettingsRepository
 import com.pantau.cctv.engine.thumbnail.StaggeredSequentialHarvester
 import com.pantau.cctv.engine.thumbnail.ThumbnailDiskCache
+import java.text.NumberFormat
 import java.util.Locale
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -21,8 +23,8 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /**
- * UDF ViewModel managing persistent app settings, cache metrics, remote catalog sync,
- * and manual public camera onboarding with live HTTP connection testing.
+ * UDF ViewModel managing persistent app settings, Wi-Fi-only guard, WorkManager daily catalog sync,
+ * cache metrics, remote catalog sync, and manual public camera onboarding.
  */
 class SettingsViewModel(
     private val settingsRepository: AppSettingsRepository,
@@ -31,18 +33,24 @@ class SettingsViewModel(
     private val thumbnailDiskCache: ThumbnailDiskCache,
     private val thumbnailHarvester: StaggeredSequentialHarvester,
     private val dispatcherProvider: DispatcherProvider,
-    private val logger: AppLogger
+    private val logger: AppLogger,
+    private val catalogSyncScheduler: CatalogSyncScheduler? = null,
+    private val clockMs: () -> Long = { System.currentTimeMillis() }
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(SettingsUiState())
     val uiState: StateFlow<SettingsUiState> = _uiState.asStateFlow()
+    private var initialUrlHydrated = false
 
     init {
         viewModelScope.launch(dispatcherProvider.io) {
             refreshCacheMetrics()
             settingsRepository.settings.collect { settings ->
                 _uiState.update { current ->
-                    val syncedUrl = if (current.remoteUrlInput.isBlank() && settings.remoteCatalogUrl.isNotBlank()) {
+                    val syncedUrl = if (!initialUrlHydrated) {
+                        initialUrlHydrated = true
+                        settings.remoteCatalogUrl
+                    } else if (current.remoteUrlInput.isBlank() && settings.remoteCatalogUrl.isNotBlank()) {
                         settings.remoteCatalogUrl
                     } else {
                         current.remoteUrlInput
@@ -71,6 +79,10 @@ class SettingsViewModel(
                 settingsRepository.setConserveOnMeteredNetwork(event.enabled)
                 if (event.enabled) "Mode hemat kuota jaringan metered aktif" else "Mode hemat kuota dimatikan"
             }
+            is SettingsEvent.SetWifiOnlyThumbnails -> updatePref {
+                settingsRepository.setWifiOnlyThumbnails(event.enabled)
+                if (event.enabled) "Hanya muat thumbnail saat Wi-Fi aktif" else "Thumbnail diizinkan di semua jaringan"
+            }
             is SettingsEvent.SelectDefaultCorridorRadius -> updatePref {
                 settingsRepository.setDefaultCorridorRadiusMeters(event.radiusMeters)
                 "Radius koridor default: ${event.radiusMeters}m"
@@ -79,32 +91,19 @@ class SettingsViewModel(
                 settingsRepository.setThemeMode(event.mode)
                 "Tema aplikasi: ${event.mode.label}"
             }
-            is SettingsEvent.UpdateRemoteCatalogUrl -> {
-                _uiState.update { it.copy(remoteUrlInput = event.url) }
-            }
+            is SettingsEvent.UpdateRemoteCatalogUrl -> persistRemoteUrlEdit(event.url)
+            is SettingsEvent.SetAutoSyncCatalog -> toggleAutoSyncCatalog(event.enabled)
             SettingsEvent.SyncRemoteCatalog -> syncRemoteCatalog()
-            SettingsEvent.OpenManualCameraDialog -> {
-                _uiState.update {
-                    it.copy(
-                        isManualDialogOpen = true,
-                        connectionTestMessage = null,
-                        connectionTestOk = null
-                    )
-                }
+            SettingsEvent.OpenManualCameraDialog -> _uiState.update {
+                it.copy(isManualDialogOpen = true, connectionTestMessage = null, connectionTestOk = null)
             }
-            SettingsEvent.DismissManualCameraDialog -> {
-                _uiState.update {
-                    it.copy(isManualDialogOpen = false, connectionTestMessage = null, connectionTestOk = null)
-                }
+            SettingsEvent.DismissManualCameraDialog -> _uiState.update {
+                it.copy(isManualDialogOpen = false, connectionTestMessage = null, connectionTestOk = null)
             }
-            is SettingsEvent.UpdateManualForm -> {
-                _uiState.update { it.copy(manualForm = event.form) }
-            }
+            is SettingsEvent.UpdateManualForm -> _uiState.update { it.copy(manualForm = event.form) }
             SettingsEvent.TestManualCameraConnection -> testManualCamera()
             SettingsEvent.SaveManualCamera -> saveManualCamera()
-            SettingsEvent.RefreshCacheSize -> viewModelScope.launch(dispatcherProvider.io) {
-                refreshCacheMetrics()
-            }
+            SettingsEvent.RefreshCacheSize -> viewModelScope.launch(dispatcherProvider.io) { refreshCacheMetrics() }
             SettingsEvent.ClearThumbnailCache -> clearCache()
             SettingsEvent.DismissStatusMessage -> _uiState.update { it.copy(statusMessage = null) }
         }
@@ -117,6 +116,33 @@ class SettingsViewModel(
         }
     }
 
+    private fun persistRemoteUrlEdit(rawUrl: String) {
+        initialUrlHydrated = true
+        _uiState.update { it.copy(remoteUrlInput = rawUrl) }
+        viewModelScope.launch(dispatcherProvider.io) {
+            val trimmed = rawUrl.trim()
+            settingsRepository.setRemoteCatalogUrl(trimmed)
+            val autoEnabled = _uiState.value.settings.autoSyncCatalogEnabled
+            catalogSyncScheduler?.syncSchedule(autoEnabled, trimmed)
+        }
+    }
+
+    private fun toggleAutoSyncCatalog(enabled: Boolean) {
+        val currentUrl = _uiState.value.remoteUrlInput.trim()
+        viewModelScope.launch(dispatcherProvider.io) {
+            settingsRepository.setRemoteCatalogUrl(currentUrl)
+            settingsRepository.setAutoSyncCatalogEnabled(enabled)
+            catalogSyncScheduler?.syncSchedule(enabled, currentUrl)
+            val message = when {
+                !enabled -> "Sinkronisasi otomatis harian dimatikan"
+                CatalogSyncScheduler.isAutoSyncEligibleUrl(currentUrl) ->
+                    "Sinkronisasi otomatis harian (Wi-Fi) dijadwalkan setiap 24 jam"
+                else -> "Aktif: isi URL HTTPS valid agar sinkronisasi otomatis Wi-Fi berjalan"
+            }
+            _uiState.update { it.copy(statusMessage = message) }
+        }
+    }
+
     private fun syncRemoteCatalog() {
         val url = _uiState.value.remoteUrlInput.trim()
         if (_uiState.value.isSyncingCatalog) return
@@ -125,6 +151,11 @@ class SettingsViewModel(
             when (val res = cameraRepository.syncFromRemoteUrl(url)) {
                 is AppResult.Success -> {
                     settingsRepository.setRemoteCatalogUrl(url)
+                    val formattedCount = NumberFormat.getIntegerInstance(Locale.forLanguageTag("id-ID")).format(res.value)
+                    val summary = "$formattedCount kamera aktif · Berhasil"
+                    settingsRepository.recordCatalogSyncStatus(clockMs(), summary)
+                    val autoEnabled = _uiState.value.settings.autoSyncCatalogEnabled
+                    catalogSyncScheduler?.syncSchedule(autoEnabled, url)
                     _uiState.update {
                         it.copy(
                             isSyncingCatalog = false,
@@ -134,6 +165,7 @@ class SettingsViewModel(
                 }
                 is AppResult.Failure -> {
                     logger.warn(TAG, "Catalog sync failed: ${res.error.message}", res.error.cause)
+                    settingsRepository.recordCatalogSyncStatus(clockMs(), "Gagal: ${res.error.message}")
                     _uiState.update {
                         it.copy(isSyncingCatalog = false, statusMessage = res.error.message)
                     }
@@ -147,10 +179,7 @@ class SettingsViewModel(
         val url = form.streamUrl.trim().ifBlank { form.snapshotUrl.trim() }
         if (!CameraCatalogParser.isValidHttpUrl(url)) {
             _uiState.update {
-                it.copy(
-                    connectionTestOk = false,
-                    connectionTestMessage = "Masukkan URL HTTP/HTTPS stream atau snapshot yang valid terlebih dahulu."
-                )
+                it.copy(connectionTestOk = false, connectionTestMessage = "Masukkan URL HTTP/HTTPS stream atau snapshot yang valid terlebih dahulu.")
             }
             return
         }
@@ -180,11 +209,8 @@ class SettingsViewModel(
                 it.copy(
                     isTestingConnection = false,
                     connectionTestOk = result.isOnline,
-                    connectionTestMessage = if (result.isOnline) {
-                        "Koneksi berhasil (HTTP ${result.httpCode ?: 200})"
-                    } else {
-                        "Koneksi gagal: ${result.failureReason ?: "Tidak merespons"}"
-                    }
+                    connectionTestMessage = if (result.isOnline) "Koneksi berhasil (HTTP ${result.httpCode ?: 200})"
+                    else "Koneksi gagal: ${result.failureReason ?: "Tidak merespons"}"
                 )
             }
         }
@@ -192,8 +218,6 @@ class SettingsViewModel(
 
     private fun saveManualCamera() {
         val form = _uiState.value.manualForm
-        val lat = form.latitudeText.trim().toDoubleOrNull() ?: 0.0
-        val lon = form.longitudeText.trim().toDoubleOrNull() ?: 0.0
         val input = ManualCameraInput(
             name = form.name,
             city = form.city,
@@ -201,28 +225,24 @@ class SettingsViewModel(
             streamUrl = form.streamUrl,
             snapshotUrl = form.snapshotUrl.trim().takeIf { it.isNotEmpty() },
             protocol = form.protocol,
-            latitude = lat,
-            longitude = lon,
+            latitude = form.latitudeText.trim().toDoubleOrNull() ?: 0.0,
+            longitude = form.longitudeText.trim().toDoubleOrNull() ?: 0.0,
             refererHeader = form.refererHeader.trim().takeIf { it.isNotEmpty() },
             userAgentHeader = form.userAgentHeader.trim().takeIf { it.isNotEmpty() }
         )
         viewModelScope.launch(dispatcherProvider.io) {
             when (val res = cameraRepository.addCustomCamera(input)) {
-                is AppResult.Success -> {
-                    _uiState.update {
-                        it.copy(
-                            isManualDialogOpen = false,
-                            manualForm = ManualCameraFormState(),
-                            connectionTestMessage = null,
-                            connectionTestOk = null,
-                            statusMessage = "Kamera '${res.value.name}' ditambahkan ke katalog"
-                        )
-                    }
+                is AppResult.Success -> _uiState.update {
+                    it.copy(
+                        isManualDialogOpen = false,
+                        manualForm = ManualCameraFormState(),
+                        connectionTestMessage = null,
+                        connectionTestOk = null,
+                        statusMessage = "Kamera '${res.value.name}' ditambahkan ke katalog"
+                    )
                 }
-                is AppResult.Failure -> {
-                    _uiState.update {
-                        it.copy(connectionTestOk = false, connectionTestMessage = res.error.message)
-                    }
+                is AppResult.Failure -> _uiState.update {
+                    it.copy(connectionTestOk = false, connectionTestMessage = res.error.message)
                 }
             }
         }
@@ -233,11 +253,7 @@ class SettingsViewModel(
             thumbnailHarvester.clearDiskCache()
             val updatedBytes = thumbnailDiskCache.getCacheSizeBytes()
             _uiState.update {
-                it.copy(
-                    cacheSizeBytes = updatedBytes,
-                    formattedCacheSize = formatCacheBytes(updatedBytes),
-                    statusMessage = "Cache thumbnail berhasil dibersihkan"
-                )
+                it.copy(cacheSizeBytes = updatedBytes, formattedCacheSize = formatCacheBytes(updatedBytes), statusMessage = "Cache thumbnail berhasil dibersihkan")
             }
         }
     }

@@ -52,15 +52,19 @@ class AndroidDevicePowerMonitor(
     }
 
     private val networkCallback = object : ConnectivityManager.NetworkCallback() {
+        override fun onAvailable(network: Network) {
+            refreshNetworkState()
+        }
+
         override fun onCapabilitiesChanged(
             network: Network,
             networkCapabilities: NetworkCapabilities
         ) {
-            powerGuard.updateMeteredNetwork(connectivityManager.isActiveNetworkMetered)
+            refreshNetworkState(networkCapabilities)
         }
 
         override fun onLost(network: Network) {
-            powerGuard.updateMeteredNetwork(connectivityManager.isActiveNetworkMetered)
+            refreshNetworkState()
         }
     }
 
@@ -70,7 +74,7 @@ class AndroidDevicePowerMonitor(
 
         // Seed initial state from system services
         powerGuard.updateScreenInteractive(powerManager.isInteractive)
-        powerGuard.updateMeteredNetwork(connectivityManager.isActiveNetworkMetered)
+        refreshNetworkState()
         val initialBattery = batteryManager.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)
         if (initialBattery in 0..100) {
             powerGuard.updateBattery(initialBattery, batteryManager.isCharging)
@@ -126,6 +130,16 @@ class AndroidDevicePowerMonitor(
             val percent = ((level * 100f) / scale).toInt()
             powerGuard.updateBattery(percent, isCharging)
         }
+    }
+
+    private fun refreshNetworkState(capabilities: NetworkCapabilities? = null) {
+        val activeCaps = capabilities ?: connectivityManager.getNetworkCapabilities(connectivityManager.activeNetwork)
+        val isMetered = connectivityManager.isActiveNetworkMetered
+        val hasWifi = activeCaps?.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) == true
+        powerGuard.updateNetworkState(
+            isMetered = isMetered,
+            isUnmeteredWifi = hasWifi && !isMetered
+        )
     }
 
     companion object {

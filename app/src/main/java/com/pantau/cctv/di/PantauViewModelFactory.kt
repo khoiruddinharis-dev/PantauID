@@ -62,7 +62,8 @@ class PantauViewModelFactory(
                 thumbnailDiskCache = container.thumbnailDiskCache,
                 thumbnailHarvester = container.thumbnailHarvester,
                 dispatcherProvider = container.dispatcherProvider,
-                logger = container.logger
+                logger = container.logger,
+                catalogSyncScheduler = container.catalogSyncScheduler
             ) as T
             else -> throw IllegalArgumentException("Unknown ViewModel class: ${modelClass.name}")
         }

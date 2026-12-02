@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.pantau.cctv.data.local.pantauSettingsDataStore
 import com.pantau.cctv.domain.settings.AppSettings
@@ -27,6 +28,7 @@ class DataStoreAppSettingsRepository(
     private val dataStore = context.applicationContext.pantauSettingsDataStore
 
     override val settings: Flow<AppSettings> = dataStore.data.map { prefs ->
+        val remoteUrl = prefs[KEY_REMOTE_CATALOG_URL].orEmpty()
         AppSettings(
             thumbnailInterval = ThumbnailIntervalOption.fromMinutes(
                 prefs[KEY_HARVESTER_INTERVAL_MIN] ?: ThumbnailIntervalOption.FOUR_MINUTES.minutes
@@ -34,11 +36,15 @@ class DataStoreAppSettingsRepository(
             defaultQuality = DefaultVideoQuality.fromStoredName(prefs[KEY_DEFAULT_QUALITY]),
             pauseOnLowBattery = prefs[KEY_PAUSE_LOW_BATTERY] ?: true,
             conserveOnMeteredNetwork = prefs[KEY_CONSERVE_METERED] ?: true,
+            wifiOnlyThumbnails = prefs[KEY_WIFI_ONLY_THUMBNAILS] ?: false,
             defaultCorridorRadiusMeters = normalizeRadius(
                 prefs[KEY_DEFAULT_CORRIDOR_RADIUS] ?: DEFAULT_RADIUS_METERS
             ),
             themeMode = AppThemeMode.fromStoredName(prefs[KEY_THEME_MODE]),
-            remoteCatalogUrl = prefs[KEY_REMOTE_CATALOG_URL].orEmpty()
+            remoteCatalogUrl = remoteUrl,
+            autoSyncCatalogEnabled = prefs[KEY_AUTO_SYNC_ENABLED] ?: remoteUrl.isNotBlank(),
+            lastCatalogSyncEpochMs = prefs[KEY_LAST_SYNC_EPOCH_MS],
+            lastCatalogSyncSummary = prefs[KEY_LAST_SYNC_SUMMARY]
         )
     }
 
@@ -58,6 +64,10 @@ class DataStoreAppSettingsRepository(
         dataStore.edit { it[KEY_CONSERVE_METERED] = enabled }
     }
 
+    override suspend fun setWifiOnlyThumbnails(enabled: Boolean) {
+        dataStore.edit { it[KEY_WIFI_ONLY_THUMBNAILS] = enabled }
+    }
+
     override suspend fun setDefaultCorridorRadiusMeters(radiusMeters: Int) {
         dataStore.edit { it[KEY_DEFAULT_CORRIDOR_RADIUS] = normalizeRadius(radiusMeters) }
     }
@@ -67,12 +77,28 @@ class DataStoreAppSettingsRepository(
     }
 
     override suspend fun setRemoteCatalogUrl(url: String) {
-        dataStore.edit { it[KEY_REMOTE_CATALOG_URL] = url.trim() }
+        val trimmed = url.trim()
+        dataStore.edit { prefs ->
+            prefs[KEY_REMOTE_CATALOG_URL] = trimmed
+            if (trimmed.isNotBlank() && KEY_AUTO_SYNC_ENABLED !in prefs) {
+                prefs[KEY_AUTO_SYNC_ENABLED] = true
+            }
+        }
     }
 
-    private fun normalizeRadius(value: Int): Int {
-        return if (value in ALLOWED_RADII) value else DEFAULT_RADIUS_METERS
+    override suspend fun setAutoSyncCatalogEnabled(enabled: Boolean) {
+        dataStore.edit { it[KEY_AUTO_SYNC_ENABLED] = enabled }
     }
+
+    override suspend fun recordCatalogSyncStatus(epochMs: Long, summary: String) {
+        dataStore.edit { prefs ->
+            prefs[KEY_LAST_SYNC_EPOCH_MS] = epochMs
+            prefs[KEY_LAST_SYNC_SUMMARY] = summary
+        }
+    }
+
+    private fun normalizeRadius(value: Int): Int =
+        if (value in ALLOWED_RADII) value else DEFAULT_RADIUS_METERS
 
     companion object {
         private const val DEFAULT_RADIUS_METERS = 200
@@ -82,9 +108,13 @@ class DataStoreAppSettingsRepository(
         private val KEY_DEFAULT_QUALITY = stringPreferencesKey("default_video_quality")
         private val KEY_PAUSE_LOW_BATTERY = booleanPreferencesKey("pause_on_low_battery")
         private val KEY_CONSERVE_METERED = booleanPreferencesKey("conserve_on_metered_network")
+        private val KEY_WIFI_ONLY_THUMBNAILS = booleanPreferencesKey("wifi_only_thumbnails")
         private val KEY_DEFAULT_CORRIDOR_RADIUS = intPreferencesKey("default_corridor_radius_meters")
         private val KEY_THEME_MODE = stringPreferencesKey("theme_mode")
         private val KEY_REMOTE_CATALOG_URL = stringPreferencesKey("remote_catalog_url")
+        private val KEY_AUTO_SYNC_ENABLED = booleanPreferencesKey("auto_sync_catalog_enabled")
+        private val KEY_LAST_SYNC_EPOCH_MS = longPreferencesKey("last_catalog_sync_epoch_ms")
+        private val KEY_LAST_SYNC_SUMMARY = stringPreferencesKey("last_catalog_sync_summary")
     }
 }
 
@@ -96,6 +126,7 @@ class InMemoryAppSettingsRepository(
 ) : AppSettingsRepository {
 
     private val state = MutableStateFlow(initial)
+    private var autoSyncExplicitlySet = false
     override val settings: Flow<AppSettings> = state.asStateFlow()
 
     override suspend fun setThumbnailInterval(option: ThumbnailIntervalOption) {
@@ -114,6 +145,10 @@ class InMemoryAppSettingsRepository(
         state.update { it.copy(conserveOnMeteredNetwork = enabled) }
     }
 
+    override suspend fun setWifiOnlyThumbnails(enabled: Boolean) {
+        state.update { it.copy(wifiOnlyThumbnails = enabled) }
+    }
+
     override suspend fun setDefaultCorridorRadiusMeters(radiusMeters: Int) {
         val valid = if (radiusMeters in setOf(100, 200, 500)) radiusMeters else 200
         state.update { it.copy(defaultCorridorRadiusMeters = valid) }
@@ -124,6 +159,19 @@ class InMemoryAppSettingsRepository(
     }
 
     override suspend fun setRemoteCatalogUrl(url: String) {
-        state.update { it.copy(remoteCatalogUrl = url.trim()) }
+        val trimmed = url.trim()
+        state.update { cur ->
+            val nextAuto = if (autoSyncExplicitlySet) cur.autoSyncCatalogEnabled else trimmed.isNotBlank()
+            cur.copy(remoteCatalogUrl = trimmed, autoSyncCatalogEnabled = nextAuto)
+        }
+    }
+
+    override suspend fun setAutoSyncCatalogEnabled(enabled: Boolean) {
+        autoSyncExplicitlySet = true
+        state.update { it.copy(autoSyncCatalogEnabled = enabled) }
+    }
+
+    override suspend fun recordCatalogSyncStatus(epochMs: Long, summary: String) {
+        state.update { it.copy(lastCatalogSyncEpochMs = epochMs, lastCatalogSyncSummary = summary) }
     }
 }

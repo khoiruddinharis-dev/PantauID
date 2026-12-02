@@ -10,7 +10,8 @@ enum class PowerPauseReason {
     BACKGROUND,
     SCREEN_OFF,
     LOW_BATTERY,
-    MANUAL_ONLY
+    MANUAL_ONLY,
+    WIFI_ONLY_REQUIRED
 }
 
 data class PowerPolicyState(
@@ -19,6 +20,8 @@ data class PowerPolicyState(
     val batteryPercent: Int = 100,
     val isCharging: Boolean = false,
     val isMeteredNetwork: Boolean = false,
+    val isUnmeteredWifi: Boolean = true,
+    val wifiOnlyThumbnailsEnabled: Boolean = false,
     val pauseOnLowBatteryEnabled: Boolean = true,
     val conserveOnMeteredEnabled: Boolean = true,
     val manualOnlyMode: Boolean = false
@@ -30,6 +33,8 @@ data class PowerPolicyState(
             !isScreenInteractive -> PowerPauseReason.SCREEN_OFF
             pauseOnLowBatteryEnabled && batteryPercent < LOW_BATTERY_THRESHOLD && !isCharging ->
                 PowerPauseReason.LOW_BATTERY
+            wifiOnlyThumbnailsEnabled && !isUnmeteredWifi ->
+                PowerPauseReason.WIFI_ONLY_REQUIRED
             else -> null
         }
 
@@ -75,19 +80,30 @@ class DevicePowerGuard(
     }
 
     fun updateMeteredNetwork(isMetered: Boolean) {
-        updateState { it.copy(isMeteredNetwork = isMetered) }
+        updateState {
+            it.copy(
+                isMeteredNetwork = isMetered,
+                isUnmeteredWifi = if (isMetered) false else it.isUnmeteredWifi
+            )
+        }
+    }
+
+    fun updateNetworkState(isMetered: Boolean, isUnmeteredWifi: Boolean) {
+        updateState { it.copy(isMeteredNetwork = isMetered, isUnmeteredWifi = isUnmeteredWifi) }
     }
 
     fun updateSettingsPolicy(
         pauseOnLowBattery: Boolean,
         conserveOnMetered: Boolean,
-        manualOnlyMode: Boolean
+        manualOnlyMode: Boolean,
+        wifiOnlyThumbnails: Boolean = false
     ) {
         updateState {
             it.copy(
                 pauseOnLowBatteryEnabled = pauseOnLowBattery,
                 conserveOnMeteredEnabled = conserveOnMetered,
-                manualOnlyMode = manualOnlyMode
+                manualOnlyMode = manualOnlyMode,
+                wifiOnlyThumbnailsEnabled = wifiOnlyThumbnails
             )
         }
     }

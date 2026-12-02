@@ -1,0 +1,78 @@
+name: Auto-Harvest Daily Indonesian CCTV Catalog
+
+on:
+  schedule:
+    # Runs daily at 05:00 WIB (22:00 UTC previous day)
+    - cron: '0 22 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  harvest-and-publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Run live CCTV catalog harvester
+        run: python tools/catalog-harvester/harvest.py
+
+      - name: Sanity guard against empty or degraded catalog
+        id: guard
+        run: |
+          python - << 'EOF'
+          import json
+          import os
+          import sys
+          from pathlib import Path
+
+          catalog_path = Path("docs/catalog/pantauid_catalog_v2.json")
+          if not catalog_path.exists():
+              print("ERROR: pantauid_catalog_v2.json missing after harvest.", file=sys.stderr)
+              sys.exit(1)
+
+          data = json.loads(catalog_path.read_text(encoding="utf-8"))
+          if isinstance(data, dict):
+              entries = data.get("cameras", [])
+          elif isinstance(data, list):
+              entries = data
+          else:
+              entries = []
+
+          count = len(entries)
+          print(f"Verified live camera count: {count}")
+          if count < 500:
+              print(f"ABORT: Live count {count} is below 500-camera anti-wipe threshold.", file=sys.stderr)
+              sys.exit(1)
+
+          gh_out_path = os.environ.get("GITHUB_OUTPUT")
+          if gh_out_path:
+              with Path(gh_out_path).open("a", encoding="utf-8") as fh:
+                  fh.write(f"camera_count={count}\n")
+          EOF
+
+      - name: Restore catalog files on failed sanity guard
+        if: failure()
+        run: |
+          git checkout -- docs/catalog/pantauid_catalog_v2.json app/src/main/assets/catalog_seed.json docs/evidence/phase-7a/harvest_report.md || true
+
+      - name: Commit and push updated catalog via github-actions[bot]
+        run: |
+          git add docs/catalog/pantauid_catalog_v2.json app/src/main/assets/catalog_seed.json docs/evidence/phase-7a/harvest_report.md
+          if git diff --cached --quiet; then
+            echo "No catalog changes to commit."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "chore(catalog): auto-update verified live Indonesian CCTV catalog (${{ steps.guard.outputs.camera_count }})"
+          git push

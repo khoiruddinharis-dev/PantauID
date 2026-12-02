@@ -45,6 +45,8 @@ internal fun FilterAndSearchBar(
             val bannerText = when {
                 state.powerPolicy.pauseReason == PowerPauseReason.MANUAL_ONLY ->
                     "Mode thumbnail Manual saja aktif: pembaruan otomatis dijeda."
+                state.powerPolicy.pauseReason == PowerPauseReason.WIFI_ONLY_REQUIRED ->
+                    "Pratinjau grid dijeda — mode Khusus Wi-Fi aktif."
                 state.powerPolicy.pauseReason == PowerPauseReason.LOW_BATTERY ->
                     "Hemat daya aktif (baterai < 20%): pembaruan pratinjau dijeda."
                 !state.powerPolicy.canHarvest ->
@@ -56,7 +58,9 @@ internal fun FilterAndSearchBar(
                 shape = RoundedCornerShape(12.dp),
                 color = statusColors.warning.copy(alpha = 0.14f),
                 border = BorderStroke(1.dp, statusColors.warning.copy(alpha = 0.4f)),
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("power_guard_banner")
             ) {
                 Row(
                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),

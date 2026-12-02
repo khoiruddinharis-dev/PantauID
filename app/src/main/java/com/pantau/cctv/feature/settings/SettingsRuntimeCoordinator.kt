@@ -2,6 +2,7 @@ package com.pantau.cctv.feature.settings
 
 import com.pantau.cctv.core.DispatcherProvider
 import com.pantau.cctv.core.power.DevicePowerGuard
+import com.pantau.cctv.core.sync.CatalogSyncScheduler
 import com.pantau.cctv.domain.settings.AppSettings
 import com.pantau.cctv.domain.settings.AppSettingsRepository
 import com.pantau.cctv.domain.settings.DefaultVideoQuality
@@ -19,18 +20,20 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
 /**
- * Synchronizes reactive [AppSettings] from DataStore with harvester TTL, power guard,
- * default video quality, default corridor radius, and active app theme mode.
+ * Synchronizes reactive [AppSettings] from DataStore with harvester TTL, power guard (including Wi-Fi-only),
+ * default video quality, default corridor radius, app theme, and WorkManager daily catalog sync.
  */
 class SettingsRuntimeCoordinator(
     private val settingsRepository: AppSettingsRepository,
     private val powerGuard: DevicePowerGuard,
     private val thumbnailDiskCache: ThumbnailDiskCache,
     private val thumbnailHarvester: StaggeredSequentialHarvester,
-    private val dispatcherProvider: DispatcherProvider
+    private val dispatcherProvider: DispatcherProvider,
+    private val catalogSyncScheduler: CatalogSyncScheduler? = null
 ) {
     private val scope = CoroutineScope(SupervisorJob() + dispatcherProvider.io)
     private var watcherJob: Job? = null
+    private var lastSyncedScheduleConfig: Pair<Boolean, String>? = null
 
     private val _currentSettings = MutableStateFlow(AppSettings())
     val currentSettings: StateFlow<AppSettings> = _currentSettings.asStateFlow()
@@ -63,8 +66,14 @@ class SettingsRuntimeCoordinator(
         powerGuard.updateSettingsPolicy(
             pauseOnLowBattery = settings.pauseOnLowBattery,
             conserveOnMetered = settings.conserveOnMeteredNetwork,
-            manualOnlyMode = manualOnly
+            manualOnlyMode = manualOnly,
+            wifiOnlyThumbnails = settings.wifiOnlyThumbnails
         )
+        val nextScheduleKey = settings.autoSyncCatalogEnabled to settings.remoteCatalogUrl.trim()
+        if (nextScheduleKey != lastSyncedScheduleConfig) {
+            lastSyncedScheduleConfig = nextScheduleKey
+            catalogSyncScheduler?.syncSchedule(settings.autoSyncCatalogEnabled, settings.remoteCatalogUrl)
+        }
         if (!manualOnly) {
             thumbnailHarvester.requestWake()
         }
