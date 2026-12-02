@@ -14,6 +14,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
@@ -44,6 +45,7 @@ import com.pantau.cctv.data.remote.CameraHealthChecker
 import com.pantau.cctv.data.repository.CatalogSyncRepository
 import com.pantau.cctv.data.repository.InMemoryAppSettingsRepository
 import com.pantau.cctv.domain.model.Camera
+import com.pantau.cctv.domain.settings.AppSettings
 import com.pantau.cctv.domain.settings.AppThemeMode
 import com.pantau.cctv.engine.player.ActivePlayerController
 import com.pantau.cctv.engine.player.PlayerEngineState
@@ -150,12 +152,17 @@ class SettingsAndSavedCommutesUiTest {
             harness.settingsVm.uiState.value.settings.wifiOnlyThumbnails
         }
 
-        // Enter HTTPS catalog URL -> WorkManager schedules daily Wi-Fi unique work; toggle OFF cancels cleanly
+        // Default GitHub catalog URL & auto-sync schedule WorkManager immediately; verify replacement + toggle OFF/ON
         val ctx = ApplicationProvider.getApplicationContext<Context>()
         val wm = WorkManager.getInstance(ctx)
+        composeRule.waitUntil(5_000L) {
+            harness.settingsVm.uiState.value.remoteUrlInput == AppSettings.DEFAULT_REMOTE_CATALOG_URL &&
+                wm.getWorkInfosForUniqueWork(CatalogSyncScheduler.UNIQUE_WORK_NAME).get()
+                    .any { it.state == WorkInfo.State.ENQUEUED }
+        }
         composeRule.onNodeWithTag("settings_screen").performScrollToNode(hasTestTag("settings_remote_catalog_input"))
         composeRule.onNodeWithTag("settings_remote_catalog_input")
-            .performTextInput("https://raw.githubusercontent.com/pantauid/catalog/main/docs/catalog/pantauid_catalog_v2.json")
+            .performTextReplacement("https://raw.githubusercontent.com/pantauid/catalog/main/docs/catalog/pantauid_catalog_v2.json")
         composeRule.waitUntil(5_000L) {
             wm.getWorkInfosForUniqueWork(CatalogSyncScheduler.UNIQUE_WORK_NAME).get()
                 .any { it.state == WorkInfo.State.ENQUEUED }

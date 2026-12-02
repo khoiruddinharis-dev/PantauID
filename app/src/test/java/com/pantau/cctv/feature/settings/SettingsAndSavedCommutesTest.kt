@@ -24,6 +24,7 @@ import com.pantau.cctv.domain.model.StreamProtocol
 import com.pantau.cctv.domain.repository.CameraRepository
 import com.pantau.cctv.domain.repository.HealthRefreshSummary
 import com.pantau.cctv.domain.repository.ManualCameraInput
+import com.pantau.cctv.domain.settings.AppSettings
 import com.pantau.cctv.domain.settings.AppThemeMode
 import com.pantau.cctv.domain.settings.DefaultVideoQuality
 import com.pantau.cctv.domain.settings.ThumbnailIntervalOption
@@ -245,6 +246,12 @@ class SettingsAndSavedCommutesTest {
 
         try {
             runCurrent()
+
+            // Default settings pre-configure GitHub raw catalog URL + auto-sync ON and schedule immediately
+            assertEquals(AppSettings.DEFAULT_REMOTE_CATALOG_URL, harness.settingsVm.uiState.value.settings.remoteCatalogUrl)
+            assertEquals(AppSettings.DEFAULT_REMOTE_CATALOG_URL, harness.settingsVm.uiState.value.remoteUrlInput)
+            assertTrue(harness.settingsVm.uiState.value.settings.autoSyncCatalogEnabled)
+            assertTrue(harness.scheduler.calls.contains(true to AppSettings.DEFAULT_REMOTE_CATALOG_URL))
 
             // Enable Wi-Fi-only thumbnails -> reflected in AppSettings and PowerGuard
             harness.settingsVm.onEvent(SettingsEvent.SetWifiOnlyThumbnails(true))

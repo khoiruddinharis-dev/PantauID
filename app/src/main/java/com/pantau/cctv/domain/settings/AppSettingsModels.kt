@@ -51,11 +51,16 @@ data class AppSettings(
     val wifiOnlyThumbnails: Boolean = false,
     val defaultCorridorRadiusMeters: Int = 200,
     val themeMode: AppThemeMode = AppThemeMode.LIGHT,
-    val remoteCatalogUrl: String = "",
-    val autoSyncCatalogEnabled: Boolean = remoteCatalogUrl.isNotBlank(),
+    val remoteCatalogUrl: String = DEFAULT_REMOTE_CATALOG_URL,
+    val autoSyncCatalogEnabled: Boolean = true,
     val lastCatalogSyncEpochMs: Long? = null,
     val lastCatalogSyncSummary: String? = null
-)
+) {
+    companion object {
+        const val DEFAULT_REMOTE_CATALOG_URL =
+            "https://raw.githubusercontent.com/khoiruddinharis-dev/PantauID/main/docs/catalog/pantauid_catalog_v2.json"
+    }
+}
 
 interface AppSettingsRepository {
     val settings: Flow<AppSettings>

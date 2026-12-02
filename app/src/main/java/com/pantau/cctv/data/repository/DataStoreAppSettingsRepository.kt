@@ -28,7 +28,12 @@ class DataStoreAppSettingsRepository(
     private val dataStore = context.applicationContext.pantauSettingsDataStore
 
     override val settings: Flow<AppSettings> = dataStore.data.map { prefs ->
-        val remoteUrl = prefs[KEY_REMOTE_CATALOG_URL].orEmpty()
+        val storedUrl = prefs[KEY_REMOTE_CATALOG_URL]
+        val remoteUrl = if (storedUrl.isNullOrBlank()) {
+            AppSettings.DEFAULT_REMOTE_CATALOG_URL
+        } else {
+            storedUrl
+        }
         AppSettings(
             thumbnailInterval = ThumbnailIntervalOption.fromMinutes(
                 prefs[KEY_HARVESTER_INTERVAL_MIN] ?: ThumbnailIntervalOption.FOUR_MINUTES.minutes
@@ -42,7 +47,7 @@ class DataStoreAppSettingsRepository(
             ),
             themeMode = AppThemeMode.fromStoredName(prefs[KEY_THEME_MODE]),
             remoteCatalogUrl = remoteUrl,
-            autoSyncCatalogEnabled = prefs[KEY_AUTO_SYNC_ENABLED] ?: remoteUrl.isNotBlank(),
+            autoSyncCatalogEnabled = prefs[KEY_AUTO_SYNC_ENABLED] ?: true,
             lastCatalogSyncEpochMs = prefs[KEY_LAST_SYNC_EPOCH_MS],
             lastCatalogSyncSummary = prefs[KEY_LAST_SYNC_SUMMARY]
         )

@@ -23,7 +23,7 @@ data class SettingsUiState(
     val settings: AppSettings = AppSettings(),
     val cacheSizeBytes: Long = 0L,
     val formattedCacheSize: String = "0 B",
-    val remoteUrlInput: String = "",
+    val remoteUrlInput: String = AppSettings.DEFAULT_REMOTE_CATALOG_URL,
     val isSyncingCatalog: Boolean = false,
     val isManualDialogOpen: Boolean = false,
     val manualForm: ManualCameraFormState = ManualCameraFormState(),

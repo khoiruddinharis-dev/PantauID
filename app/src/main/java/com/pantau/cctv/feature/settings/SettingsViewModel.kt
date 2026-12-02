@@ -50,8 +50,6 @@ class SettingsViewModel(
                     val syncedUrl = if (!initialUrlHydrated) {
                         initialUrlHydrated = true
                         settings.remoteCatalogUrl
-                    } else if (current.remoteUrlInput.isBlank() && settings.remoteCatalogUrl.isNotBlank()) {
-                        settings.remoteCatalogUrl
                     } else {
                         current.remoteUrlInput
                     }
