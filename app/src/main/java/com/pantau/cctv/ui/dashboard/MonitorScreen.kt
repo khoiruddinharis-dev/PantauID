@@ -82,10 +82,18 @@ fun MonitorScreen(
 
         if (state.cameras.isEmpty()) {
             item(span = { GridItemSpan(maxLineSpan) }) {
-                EmptyCameraFilterCard(onReset = {
-                    onEvent(DashboardEvent.SelectCity(null))
-                    onEvent(DashboardEvent.UpdateSearchQuery(""))
-                })
+                EmptyCameraFilterCard(
+                    searchQuery = state.searchQuery,
+                    emptyStateFallback = state.emptyStateFallback,
+                    onShowFallback = { onEvent(DashboardEvent.ApplyEmptyStateFallback(it)) },
+                    onReset = {
+                        onEvent(DashboardEvent.SelectCategory(DashboardFilterCategory.ALL))
+                        onEvent(DashboardEvent.SelectCity(null))
+                        onEvent(DashboardEvent.UpdateSearchQuery(""))
+                    },
+                    onSyncCatalog = { onEvent(DashboardEvent.RequestCatalogSyncFromEmpty) },
+                    onOpenManualAdd = { onEvent(DashboardEvent.RequestManualCameraFromEmpty) }
+                )
             }
         } else {
             items(

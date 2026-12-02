@@ -21,10 +21,10 @@ class TollCorridorMeta:
 # Order preserved roughly West -> East + Greater Jakarta / Bandung / Surabaya aglomerasi
 JAVA_TOLL_CORRIDORS: tuple[TollCorridorMeta, ...] = (
     TollCorridorMeta("serang-panimbang-seksi-1-serang-rangkasbitung", "Tol Serang–Panimbang", "Serang", "Banten", -6.1910, 106.2120),
-    TollCorridorMeta("tangerang-merak", "Tol Tangerang–Merak", "Tangerang", "Banten", -6.1430, 106.3510),
-    TollCorridorMeta("serpong-balaraja-seksi-1", "Tol Serpong–Balaraja", "Kab. Tangerang", "Banten", -6.2860, 106.5970),
-    TollCorridorMeta("jakarta-tangerang", "Tol Jakarta–Tangerang", "Tangerang", "Banten", -6.2040, 106.6650),
-    TollCorridorMeta("jorr-2-kunciran-cengkareng", "Tol Kunciran–Cengkareng (JORR 2)", "Tangerang", "Banten", -6.1490, 106.6780),
+    TollCorridorMeta("tangerang-merak", "Tol Tangerang–Merak", "Kota Tangerang", "Banten", -6.1430, 106.3510),
+    TollCorridorMeta("serpong-balaraja-seksi-1", "Tol Serpong–Balaraja", "Tangerang Selatan", "Banten", -6.2860, 106.5970),
+    TollCorridorMeta("jakarta-tangerang", "Tol Jakarta–Tangerang", "Kota Tangerang", "Banten", -6.2040, 106.6650),
+    TollCorridorMeta("jorr-2-kunciran-cengkareng", "Tol Kunciran–Cengkareng (JORR 2)", "Kota Tangerang", "Banten", -6.1490, 106.6780),
     TollCorridorMeta("kunciran-serpong", "Tol Kunciran–Serpong", "Tangerang Selatan", "Banten", -6.2450, 106.6680),
     TollCorridorMeta("jorr-2-serpong-kunciran", "Tol Kunciran–Serpong (JORR 2)", "Tangerang Selatan", "Banten", -6.2450, 106.6680),
     TollCorridorMeta("pondok-aren-serpong", "Tol Pondok Aren–Serpong", "Tangerang Selatan", "Banten", -6.2820, 106.6960),
@@ -103,7 +103,8 @@ RUAS_ALIASES: dict[str, str] = {
 
 JAVA_CITY_ANCHORS: tuple[tuple[str, str, float, float], ...] = (
     ("Serang", "Banten", -6.1104, 106.1639),
-    ("Tangerang", "Banten", -6.1783, 106.6319),
+    ("Kab. Tangerang", "Banten", -6.2050, 106.4800),
+    ("Kota Tangerang", "Banten", -6.1783, 106.6319),
     ("Tangerang Selatan", "Banten", -6.2886, 106.7179),
     ("Jakarta", "DKI Jakarta", -6.2088, 106.8456),
     ("Depok", "Jawa Barat", -6.4025, 106.7942),
@@ -157,8 +158,53 @@ def infer_city_province_from_coords(
     lon: float,
     fallback_city: str,
     fallback_province: str,
+    toll_slug: str = "",
+    cam_name: str = "",
 ) -> tuple[str, str]:
-    """Finds the nearest major Java city/province anchor for a verified toll coordinate."""
+    """Resolves accurate Jabodetabek-Banten corridor city/province, then nearest Java anchor."""
+    low_name = cam_name.lower()
+    if toll_slug in (
+        "jorr-w1",
+        "dalam-kota",
+        "cawang-tj-priok-ancol-timur-jembatan-tigapluit",
+        "akses-tanjung-priok",
+        "jorr-w2-utara-kebon-jeruk-ulujami",
+        "jorr-w2u-ulujami-kembangan",
+    ):
+        return ("Jakarta", "DKI Jakarta")
+    if toll_slug == "6-tol-dalam-kota-kelapa-gading-pulo-gebang":
+        return ("Jakarta", "DKI Jakarta") if lon < 106.960 else ("Bekasi", "Jawa Barat")
+    if toll_slug == "jorr-e-bambu-apus-rorotan":
+        return ("Jakarta", "DKI Jakarta") if lon < 106.956 else ("Bekasi", "Jawa Barat")
+    if toll_slug == "sedyatmo":
+        return ("Jakarta", "DKI Jakarta") if lon >= 106.724 else ("Kota Tangerang", "Banten")
+    if toll_slug == "jorr-2-kunciran-cengkareng":
+        return ("Kota Tangerang", "Banten")
+    if toll_slug == "jakarta-tangerang":
+        if lon >= 106.728:
+            return ("Jakarta", "DKI Jakarta")
+        return ("Kota Tangerang", "Banten")
+    if toll_slug == "tangerang-merak":
+        if lon >= 106.515:
+            return ("Kota Tangerang", "Banten")
+        if lon >= 106.350:
+            return ("Kab. Tangerang", "Banten")
+        return ("Serang", "Banten")
+    if toll_slug in ("kunciran-serpong", "jorr-2-serpong-kunciran"):
+        return ("Kota Tangerang", "Banten") if lat > -6.225 else ("Tangerang Selatan", "Banten")
+    if toll_slug in ("pondok-aren-serpong", "serpong-cinere", "jorr-2-serpong-cinere"):
+        return ("Tangerang Selatan", "Banten")
+    if toll_slug == "serpong-balaraja-seksi-1":
+        if lon >= 106.585 or "bsd" in low_name or "serpong" in low_name or "legok" in low_name:
+            return ("Tangerang Selatan", "Banten")
+        return ("Kab. Tangerang", "Banten")
+    if toll_slug == "jorr-w2s-pondok-ranji-ulujami-pondok-pinang":
+        return ("Tangerang Selatan", "Banten") if lon < 106.755 else ("Jakarta", "DKI Jakarta")
+    if toll_slug == "jorr-s":
+        return ("Tangerang Selatan", "Banten") if lon < 106.775 else ("Jakarta", "DKI Jakarta")
+    if toll_slug == "jakarta-cikampek" and lon < 106.915:
+        return ("Jakarta", "DKI Jakarta")
+
     best_dist = float("inf")
     best_pair = (fallback_city, fallback_province)
     for city, prov, anchor_lat, anchor_lon in JAVA_CITY_ANCHORS:
@@ -169,3 +215,27 @@ def infer_city_province_from_coords(
             best_dist = dist
             best_pair = (city, prov)
     return best_pair
+
+
+def region_search_aliases(city: str, province: str, toll_slug: str = "", cam_name: str = "") -> str:
+    """Builds accurate regional search aliases without leaking neighboring city names."""
+    extra: list[str] = []
+    low_city = city.lower()
+    if low_city == "jakarta" or province == "DKI Jakarta":
+        extra.append("dki jakarta jakarta selatan jakarta barat jakarta timur jakarta utara jakarta pusat jkt")
+    elif low_city == "kota tangerang":
+        extra.append("tangerang kota tangerang karang tengah kunciran cikokol benda banten")
+    elif low_city == "kab. tangerang":
+        extra.append("tangerang kab. tangerang kabupaten tangerang kab tangerang cikupa balaraja tigarakasa banten")
+    elif low_city == "tangerang selatan":
+        extra.append("tangerang selatan tangsel kota tangerang selatan serpong bsd bintaro pondok aren pamulang banten")
+
+    if toll_slug == "sedyatmo":
+        extra.append("bandara soekarno hatta soetta cengkareng")
+    elif toll_slug == "jakarta-tangerang":
+        extra.append("janger karang tengah kunciran bitung")
+    elif toll_slug == "serpong-balaraja-seksi-1":
+        extra.append("serpong bsd legok balaraja")
+    elif toll_slug in ("jorr-s", "jorr-w2s-pondok-ranji-ulujami-pondok-pinang"):
+        extra.append("pondok pinang veteran bintaro pondok ranji fatmawati")
+    return " ".join(extra)

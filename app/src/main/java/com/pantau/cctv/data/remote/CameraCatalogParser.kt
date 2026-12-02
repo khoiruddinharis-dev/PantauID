@@ -4,6 +4,8 @@ import com.pantau.cctv.core.AppError
 import com.pantau.cctv.core.AppLogger
 import com.pantau.cctv.core.AppResult
 import com.pantau.cctv.domain.model.Camera
+import com.pantau.cctv.domain.model.CameraCategory
+import com.pantau.cctv.domain.model.KmMarkerCodec
 import com.pantau.cctv.domain.model.StreamProtocol
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -104,6 +106,15 @@ class CameraCatalogParser(
         val protocol = StreamProtocol.fromRaw(obj.optionalString("protocol"))
         val latitude = obj.optionalDouble("latitude") ?: 0.0
         val longitude = obj.optionalDouble("longitude") ?: 0.0
+        val category = CameraCategory.fromRaw(obj.optionalString("category"))
+        val tollRoadName = obj.optionalString("tollRoadName")
+        val rawKm = obj.optionalDouble("kmMarker")?.toString() ?: obj.optionalString("kmMarker")
+        val kmMarker = KmMarkerCodec.parse(
+            rawKm = rawKm,
+            fallbackName = if (category == CameraCategory.TOLL || tollRoadName != null) name else null
+        )
+        val searchAliases = obj.optionalString("searchAliases").orEmpty()
+        val sourcePortal = obj.optionalString("sourcePortal").orEmpty()
 
         return Camera(
             id = id,
@@ -122,7 +133,12 @@ class CameraCatalogParser(
             lastCheckedAt = null,
             lastWatchedAt = null,
             nativeResolution = obj.optionalString("nativeResolution"),
-            isCustom = false
+            isCustom = false,
+            category = category,
+            tollRoadName = tollRoadName,
+            kmMarker = kmMarker,
+            searchAliases = searchAliases,
+            sourcePortal = sourcePortal
         )
     }
 

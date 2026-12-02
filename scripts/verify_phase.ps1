@@ -394,6 +394,51 @@ try {
         Write-Host "Captured Home Saved Commutes -> $hSavedPath ($($hSavedMeta.Width)x$($hSavedMeta.Height))"
     }
 
+    if ($PhaseName -eq "phase-7b") {
+        Write-Host "Capturing Phase 7B Bogor Search, Java Toll Mode, and Toll Player Two-Pane screenshots..."
+        Invoke-Adb -AdbPath $Adb -Serial $TargetSerial -Arguments @("shell", "wm", "user-rotation", "lock", "1") | Out-Null
+        Invoke-Adb -AdbPath $Adb -Serial $TargetSerial -Arguments @("shell", "am", "start", "-W", "-n", "$PackageName/.MainActivity", "--es", "initial_tab", "monitor", "--es", "initial_search", "bogor") | Out-Null
+        Start-Sleep -Seconds 4
+        $bogorPath = Join-Path $EvidenceDir "search_bogor_landscape.png"
+        $bogorMeta = Invoke-AdbScreencap -AdbPath $Adb -Serial $TargetSerial -OutputPath $bogorPath
+        Write-Host "Captured Bogor Search Landscape -> $bogorPath ($($bogorMeta.Width)x$($bogorMeta.Height))"
+
+        Invoke-Adb -AdbPath $Adb -Serial $TargetSerial -Arguments @("shell", "am", "force-stop", $PackageName) | Out-Null
+        Start-Sleep -Milliseconds 400
+        Invoke-Adb -AdbPath $Adb -Serial $TargetSerial -Arguments @("shell", "am", "start", "-W", "-n", "$PackageName/.MainActivity", "--es", "initial_tab", "monitor", "--es", "initial_category", "toll") | Out-Null
+        Start-Sleep -Seconds 4
+        $tollPath = Join-Path $EvidenceDir "java_toll_roads_landscape.png"
+        $tollMeta = Invoke-AdbScreencap -AdbPath $Adb -Serial $TargetSerial -OutputPath $tollPath
+        Write-Host "Captured Java Toll Roads Landscape -> $tollPath ($($tollMeta.Width)x$($tollMeta.Height))"
+
+        Invoke-Adb -AdbPath $Adb -Serial $TargetSerial -Arguments @("shell", "am", "start", "-W", "-n", "$PackageName/.MainActivity", "--es", "initial_camera_id", "first_toll") | Out-Null
+        Start-Sleep -Seconds 6
+        $tollPlayerPath = Join-Path $EvidenceDir "java_toll_player_twopane.png"
+        $tollPlayerMeta = Invoke-AdbScreencap -AdbPath $Adb -Serial $TargetSerial -OutputPath $tollPlayerPath
+        Write-Host "Captured Java Toll Player Two-Pane -> $tollPlayerPath ($($tollPlayerMeta.Width)x$($tollPlayerMeta.Height))"
+    }
+
+    if ($PhaseName -eq "phase-7c") {
+        Write-Host "Capturing Phase 7C Kota Tangerang, Tangerang Selatan, and Jakarta verification screenshots..."
+        Invoke-Adb -AdbPath $Adb -Serial $TargetSerial -Arguments @("shell", "wm", "user-rotation", "lock", "1") | Out-Null
+
+        foreach ($pair in @(
+            @("kota_tangerang", "filter_kota_tangerang.png"),
+            @("tangerang_selatan", "filter_tangerang_selatan.png"),
+            @("Jakarta", "filter_jakarta.png")
+        )) {
+            $cityArg = $pair[0]
+            $fileArg = $pair[1]
+            Invoke-Adb -AdbPath $Adb -Serial $TargetSerial -Arguments @("shell", "am", "force-stop", $PackageName) | Out-Null
+            Start-Sleep -Milliseconds 400
+            Invoke-Adb -AdbPath $Adb -Serial $TargetSerial -Arguments @("shell", "am", "start", "-W", "-n", "$PackageName/.MainActivity", "--es", "initial_tab", "monitor", "--es", "initial_city", $cityArg) | Out-Null
+            Start-Sleep -Seconds 5
+            $outPath = Join-Path $EvidenceDir $fileArg
+            $meta = Invoke-AdbScreencap -AdbPath $Adb -Serial $TargetSerial -OutputPath $outPath
+            Write-Host "Captured $cityArg -> $outPath ($($meta.Width)x$($meta.Height))"
+        }
+    }
+
     # Restore orientation settings cleanly
     Invoke-Adb -AdbPath $Adb -Serial $TargetSerial -Arguments @("shell", "wm", "user-rotation", "free") | Out-Null
 

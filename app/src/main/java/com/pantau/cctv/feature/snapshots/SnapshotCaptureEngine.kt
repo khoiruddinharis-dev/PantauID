@@ -38,7 +38,7 @@ class SnapshotCaptureEngine(
 
     override suspend fun captureActiveFrame(camera: Camera): AppResult<SnapshotRecord> {
         val capturedAt = clockMs()
-        val rawBitmap = captureSurfaceBitmap()
+        val rawBitmap = captureStillBitmapOrSurface()
         if (rawBitmap is AppResult.Failure) {
             return rawBitmap
         }
@@ -70,6 +70,17 @@ class SnapshotCaptureEngine(
         } finally {
             watermarked.recycle()
         }
+    }
+
+    private suspend fun captureStillBitmapOrSurface(): AppResult<Bitmap> {
+        val still = playerController.currentStillBitmap()
+        if (still != null && !still.isRecycled) {
+            val copy = still.copy(Bitmap.Config.ARGB_8888, true)
+            if (copy != null) {
+                return AppResult.Success(copy)
+            }
+        }
+        return captureSurfaceBitmap()
     }
 
     private suspend fun captureSurfaceBitmap(): AppResult<Bitmap> =

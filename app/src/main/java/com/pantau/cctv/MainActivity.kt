@@ -30,6 +30,7 @@ import com.pantau.cctv.feature.player.PlayerViewModel
 import com.pantau.cctv.feature.settings.SettingsViewModel
 import com.pantau.cctv.feature.snapshots.SnapshotsViewModel
 import com.pantau.cctv.ui.dashboard.DashboardEvent
+import com.pantau.cctv.ui.dashboard.DashboardFilterCategory
 import com.pantau.cctv.ui.dashboard.DashboardViewModel
 import com.pantau.cctv.ui.navigation.PantauNavTab
 import com.pantau.cctv.ui.shell.PantauApp
@@ -158,6 +159,33 @@ class MainActivity : ComponentActivity() {
             }
             dashboardViewModel.onEvent(DashboardEvent.SelectTab(targetTab))
         }
+        val initialCategory = when (launchIntent?.getStringExtra(EXTRA_INITIAL_CATEGORY)?.lowercase()) {
+            "toll" -> DashboardFilterCategory.TOLL
+            "street" -> DashboardFilterCategory.STREET
+            "all" -> DashboardFilterCategory.ALL
+            else -> null
+        }
+        if (initialCategory != null) {
+            dashboardViewModel.onEvent(DashboardEvent.SelectCategory(initialCategory))
+        }
+        val initialTollRoad = launchIntent?.getStringExtra(EXTRA_INITIAL_TOLL_ROAD)?.trim()
+        if (!initialTollRoad.isNullOrEmpty()) {
+            dashboardViewModel.onEvent(DashboardEvent.SelectTollRoad(initialTollRoad))
+        }
+        val rawInitialCity = launchIntent?.getStringExtra(EXTRA_INITIAL_CITY)?.trim()
+        val initialCity = when (rawInitialCity?.lowercase()) {
+            "kota_tangerang" -> "Kota Tangerang"
+            "tangerang_selatan" -> "Tangerang Selatan"
+            "kab_tangerang" -> "Kab. Tangerang"
+            else -> rawInitialCity
+        }
+        if (!initialCity.isNullOrEmpty()) {
+            dashboardViewModel.onEvent(DashboardEvent.SelectCity(initialCity))
+        }
+        val initialSearch = launchIntent?.getStringExtra(EXTRA_INITIAL_SEARCH)
+        if (initialSearch != null) {
+            dashboardViewModel.onEvent(DashboardEvent.UpdateSearchQuery(initialSearch))
+        }
     }
 
     private fun buildPipParams(autoEnter: Boolean): PictureInPictureParams {
@@ -193,5 +221,9 @@ class MainActivity : ComponentActivity() {
         const val EXTRA_INITIAL_TAB = "initial_tab"
         const val EXTRA_INITIAL_SCREEN = "initial_screen"
         const val EXTRA_INITIAL_PRESET = "initial_preset"
+        const val EXTRA_INITIAL_CATEGORY = "initial_category"
+        const val EXTRA_INITIAL_TOLL_ROAD = "initial_toll_road"
+        const val EXTRA_INITIAL_CITY = "initial_city"
+        const val EXTRA_INITIAL_SEARCH = "initial_search"
     }
 }

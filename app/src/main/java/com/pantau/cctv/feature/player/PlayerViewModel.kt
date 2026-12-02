@@ -6,6 +6,8 @@ import com.pantau.cctv.core.AppLogger
 import com.pantau.cctv.core.AppResult
 import com.pantau.cctv.core.DispatcherProvider
 import com.pantau.cctv.domain.model.Camera
+import com.pantau.cctv.domain.model.CameraCategory
+import com.pantau.cctv.domain.model.JavaTollCorridorCatalog
 import com.pantau.cctv.domain.repository.CameraRepository
 import com.pantau.cctv.engine.player.ActivePlayerController
 import com.pantau.cctv.engine.player.QualityTier
@@ -62,6 +64,7 @@ class PlayerViewModel(
                         isVisible = engine.isSessionActive,
                         activeCamera = syncedCamera,
                         playlist = engine.playlist.map { currentCamerasById[it.id] ?: it },
+                        isStillStreamMode = engine.isStillStreamMode,
                         isPlaying = engine.isPlaying,
                         isBuffering = engine.isBuffering,
                         isMuted = engine.isMuted,
@@ -84,7 +87,13 @@ class PlayerViewModel(
             cameraRepository.seedIfEmpty()
             val cameras = cameraRepository.observeCameras().first { it.isNotEmpty() }
             allKnownCameras = cameras
-            val target = cameras.firstOrNull { it.id == cameraId } ?: cameras.firstOrNull() ?: return@launch
+            val target = if (cameraId == "first_toll") {
+                cameras.firstOrNull {
+                    it.category == CameraCategory.TOLL && it.tollRoadName?.contains("Cikampek", true) == true
+                } ?: cameras.firstOrNull { it.category == CameraCategory.TOLL }
+            } else {
+                cameras.firstOrNull { it.id == cameraId }
+            } ?: cameras.firstOrNull() ?: return@launch
             startPlaybackInternal(target, playlistCameraIds)
         }
     }
@@ -163,9 +172,19 @@ class PlayerViewModel(
                 return if (ordered.any { it.id == active.id }) ordered else listOf(active) + ordered
             }
         }
-        val sameCity = known.filter { it.city == active.city }
-        val otherCities = known.filter { it.city != active.city }
-        val combined = (sameCity + otherCities).distinctBy { it.id }
+        val combined = if (active.category == CameraCategory.TOLL && !active.tollRoadName.isNullOrBlank()) {
+            val sameRoad = JavaTollCorridorCatalog.sortTollCamerasChronologically(
+                known.filter { it.tollRoadName == active.tollRoadName }
+            )
+            val otherTolls = JavaTollCorridorCatalog.sortTollCamerasChronologically(
+                known.filter { it.category == CameraCategory.TOLL && it.tollRoadName != active.tollRoadName }
+            )
+            (sameRoad + otherTolls).distinctBy { it.id }.take(120)
+        } else {
+            val sameCity = known.filter { it.city == active.city }
+            val otherCities = known.filter { it.city != active.city }
+            (sameCity + otherCities).distinctBy { it.id }.take(120)
+        }
         return if (combined.any { it.id == active.id }) combined else listOf(active) + combined
     }
 

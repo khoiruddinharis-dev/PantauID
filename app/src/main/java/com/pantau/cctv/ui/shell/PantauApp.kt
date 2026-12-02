@@ -20,12 +20,14 @@ import com.pantau.cctv.feature.player.PlayerEvent
 import com.pantau.cctv.feature.player.PlayerScreen
 import com.pantau.cctv.feature.player.PlayerSurfaceHost
 import com.pantau.cctv.feature.player.PlayerViewModel
+import com.pantau.cctv.feature.settings.SettingsEvent
 import com.pantau.cctv.feature.settings.SettingsScreen
 import com.pantau.cctv.feature.settings.SettingsViewModel
 import com.pantau.cctv.feature.snapshots.SnapshotsScreen
 import com.pantau.cctv.feature.snapshots.SnapshotsViewModel
 import com.pantau.cctv.ui.dashboard.ActiveTopSheet
 import com.pantau.cctv.ui.dashboard.DashboardEvent
+import com.pantau.cctv.ui.dashboard.DashboardFilterCategory
 import com.pantau.cctv.ui.dashboard.DashboardUiState
 import com.pantau.cctv.ui.dashboard.DashboardViewModel
 import com.pantau.cctv.ui.dashboard.DirectoryListScreen
@@ -91,11 +93,26 @@ fun PantauApp(
         when (event) {
             is DashboardEvent.OnCameraSelected -> {
                 viewModel.onEvent(DashboardEvent.DismissTopSheet)
-                playerViewModel.onEvent(PlayerEvent.OpenCamera(camera = event.camera))
+                viewModel.onEvent(event)
+                val tollPlaylistIds = if (uiState.selectedCategory == DashboardFilterCategory.TOLL) {
+                    val sameRoad = uiState.cameras.filter { it.tollRoadName == event.camera.tollRoadName }
+                    (if (sameRoad.isNotEmpty()) sameRoad else uiState.cameras.take(60)).map { it.id }
+                } else {
+                    null
+                }
+                playerViewModel.onEvent(PlayerEvent.OpenCamera(camera = event.camera, playlistCameraIds = tollPlaylistIds))
             }
             is DashboardEvent.OpenSavedRoute -> {
                 viewModel.onEvent(DashboardEvent.DismissTopSheet)
                 mapRouteViewModel.onEvent(MapRouteEvent.OpenSavedRoute(event.route))
+            }
+            DashboardEvent.RequestCatalogSyncFromEmpty -> {
+                viewModel.onEvent(DashboardEvent.SelectTab(PantauNavTab.MORE))
+                settingsViewModel.onEvent(SettingsEvent.SyncRemoteCatalog)
+            }
+            DashboardEvent.RequestManualCameraFromEmpty -> {
+                viewModel.onEvent(DashboardEvent.SelectTab(PantauNavTab.MORE))
+                settingsViewModel.onEvent(SettingsEvent.OpenManualCameraDialog)
             }
             else -> viewModel.onEvent(event)
         }
@@ -207,6 +224,7 @@ private fun DashboardSheetHost(
             HealthStatusSheet(
                 state = uiState,
                 onRefreshHealth = { onEvent(DashboardEvent.TriggerHealthCheckAll) },
+                onStopHealthCheck = { onEvent(DashboardEvent.StopHealthCheck) },
                 onDismiss = { onEvent(DashboardEvent.DismissTopSheet) }
             )
         }

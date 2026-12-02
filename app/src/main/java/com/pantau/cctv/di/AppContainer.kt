@@ -1,8 +1,10 @@
 package com.pantau.cctv.di
 
 import android.content.Context
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.media3.ui.PlayerView
 import androidx.room.Room
+import kotlinx.coroutines.flow.StateFlow
 import com.pantau.cctv.core.AndroidAppLogger
 import com.pantau.cctv.core.AppLogger
 import com.pantau.cctv.core.DefaultDispatcherProvider
@@ -13,10 +15,12 @@ import com.pantau.cctv.core.location.LocationRegionProvider
 import com.pantau.cctv.core.power.AndroidDevicePowerMonitor
 import com.pantau.cctv.core.power.DevicePowerGuard
 import com.pantau.cctv.data.local.PantauDatabase
+import com.pantau.cctv.data.local.PantauDatabaseMigrations
 import com.pantau.cctv.data.remote.CameraCatalogParser
 import com.pantau.cctv.data.remote.CameraHealthChecker
 import com.pantau.cctv.data.repository.CatalogSyncRepository
 import com.pantau.cctv.data.repository.DataStoreAppSettingsRepository
+import com.pantau.cctv.data.repository.SharedPrefsCatalogSeedSignatureStore
 import com.pantau.cctv.domain.repository.CameraRepository
 import com.pantau.cctv.domain.settings.AppSettingsRepository
 import com.pantau.cctv.engine.player.SingleActivePlayerController
@@ -84,7 +88,9 @@ class DefaultAppContainer(
             appContext,
             PantauDatabase::class.java,
             PantauDatabase.DATABASE_NAME
-        ).build()
+        )
+            .addMigrations(PantauDatabaseMigrations.MIGRATION_1_2)
+            .build()
     }
 
     private val catalogParser by lazy {
@@ -115,7 +121,8 @@ class DefaultAppContainer(
                     .use { it.readText() }
             },
             dispatcherProvider = dispatcherProvider,
-            logger = logger
+            logger = logger,
+            seedSignatureStore = SharedPrefsCatalogSeedSignatureStore(appContext)
         )
     }
 
@@ -179,6 +186,7 @@ class DefaultAppContainer(
 
     override val playerSurfaceHost: PlayerSurfaceHost by lazy {
         object : PlayerSurfaceHost {
+            override val stillFrame: StateFlow<ImageBitmap?> get() = playerController.stillImageFrame
             override fun bindView(playerView: PlayerView) = playerController.bindPlayerView(playerView)
             override fun unbindView(playerView: PlayerView) = playerController.unbindPlayerView(playerView)
         }

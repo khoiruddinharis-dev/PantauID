@@ -29,6 +29,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.pantau.cctv.core.geo.CorridorMatchedCamera
 import com.pantau.cctv.core.location.DistanceFormatter
+import com.pantau.cctv.domain.model.CameraCategory
 
 @Composable
 internal fun CorridorCameraItemCard(
@@ -79,6 +80,24 @@ internal fun CorridorCameraItemCard(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+                if (matched.camera.category == CameraCategory.TOLL) {
+                    val kmLabel = matched.camera.formattedKmBadge() ?: matched.camera.tollRoadName ?: "Tol Jawa"
+                    Surface(
+                        shape = RoundedCornerShape(6.dp),
+                        color = Color(0xFFFEF3C7),
+                        modifier = Modifier
+                            .padding(top = 4.dp)
+                            .testTag("corridor_toll_badge_${matched.camera.id}")
+                    ) {
+                        Text(
+                            text = "TOL · $kmLabel",
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = Color(0xFFB45309),
+                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                        )
+                    }
+                }
             }
             Icon(
                 imageVector = Icons.Rounded.PlayCircle,

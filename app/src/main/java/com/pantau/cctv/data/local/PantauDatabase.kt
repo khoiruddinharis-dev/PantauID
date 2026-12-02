@@ -15,7 +15,7 @@ import com.pantau.cctv.data.local.entity.SnapshotRecordEntity
         SavedRouteEntity::class,
         SnapshotRecordEntity::class
     ],
-    version = 1,
+    version = 2,
     exportSchema = true
 )
 abstract class PantauDatabase : RoomDatabase() {

@@ -9,6 +9,7 @@ data class PlayerUiState(
     val isVisible: Boolean = false,
     val activeCamera: Camera? = null,
     val playlist: List<Camera> = emptyList(),
+    val isStillStreamMode: Boolean = false,
     val isPlaying: Boolean = false,
     val isBuffering: Boolean = false,
     val isMuted: Boolean = false,

@@ -23,6 +23,7 @@ from toll_metadata import (
     JAVA_TOLL_CORRIDORS,
     TollCorridorMeta,
     infer_city_province_from_coords,
+    region_search_aliases,
     resolve_java_toll_meta,
 )
 
@@ -157,7 +158,7 @@ def collect_java_toll_candidates() -> tuple[list[CatalogEntry], dict[str, Portal
             assert lat is not None and lon is not None
             use_lat, use_lon = lat, lon
 
-        city, prov = infer_city_province_from_coords(use_lat, use_lon, meta.default_city, meta.default_province)
+        city, prov = infer_city_province_from_coords(use_lat, use_lon, meta.default_city, meta.default_province, meta.slug, raw_name)
         bujt = str(obj.get("bujt") or "").strip().lower()
         seg = str(obj.get("nama_segment") or "").strip()
         cam_id = f"tol-{slugify(meta.slug, 18)}-{slugify(raw_name, 22)}"
@@ -172,7 +173,8 @@ def collect_java_toll_candidates() -> tuple[list[CatalogEntry], dict[str, Portal
                 toll_road_name=meta.display_name,
                 km_marker=km,
                 search_aliases=build_search_aliases(
-                    meta.display_name, raw_ruas, seg, bujt, km, city, prov, "tol jalan tol"
+                    meta.display_name, raw_ruas, seg, bujt, km, city, prov,
+                    region_search_aliases(city, prov, meta.slug, raw_name), "tol jalan tol"
                 ),
                 source_portal=stats.portal_name,
                 protocol=proto_or_reason or "HLS",
@@ -217,7 +219,7 @@ def collect_java_toll_candidates() -> tuple[list[CatalogEntry], dict[str, Portal
                     fallback_counters[meta.slug] = idx + 1
                     use_lat, use_lon = offset_fallback_coord(meta.center_lat, meta.center_lon, idx, spread_deg=0.015)
 
-                city, prov = infer_city_province_from_coords(use_lat, use_lon, meta.default_city, meta.default_province)
+                city, prov = infer_city_province_from_coords(use_lat, use_lon, meta.default_city, meta.default_province, meta.slug, title)
                 cam_id = f"tol-{slugify(meta.slug, 18)}-{slugify(title, 22)}"
                 stats.discovered_count += 1
                 candidates.append(
@@ -230,7 +232,8 @@ def collect_java_toll_candidates() -> tuple[list[CatalogEntry], dict[str, Portal
                         toll_road_name=meta.display_name,
                         km_marker=km,
                         search_aliases=build_search_aliases(
-                            meta.display_name, km, city, prov, "tol bina marga jasa marga"
+                            meta.display_name, km, city, prov,
+                            region_search_aliases(city, prov, meta.slug, title), "tol bina marga jasa marga"
                         ),
                         source_portal=stats.portal_name,
                         protocol="HLS",

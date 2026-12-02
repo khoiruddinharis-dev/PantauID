@@ -4,6 +4,7 @@ import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
+import androidx.room.Transaction
 import com.pantau.cctv.data.local.entity.CameraEntity
 import com.pantau.cctv.domain.model.RegionSummary
 import kotlinx.coroutines.flow.Flow
@@ -27,19 +28,52 @@ interface CameraDao {
     @Query("SELECT * FROM cameras ORDER BY isFavorite DESC, city ASC, name ASC")
     fun observeAll(): Flow<List<CameraEntity>>
 
+    fun observeFiltered(
+        cityFilter: String?,
+        searchQuery: String,
+        hideOffline: Boolean
+    ): Flow<List<CameraEntity>> = observeFiltered(
+        cityFilter = cityFilter,
+        searchQuery = searchQuery,
+        hideOffline = hideOffline,
+        categoryFilter = null,
+        tollRoadFilter = null
+    )
+
     @Query(
         """
         SELECT * FROM cameras
-        WHERE (:cityFilter IS NULL OR city = :cityFilter)
+        WHERE (
+            :cityFilter IS NULL OR
+            city LIKE '%' || :cityFilter || '%' OR
+            province LIKE '%' || :cityFilter || '%' OR
+            searchAliases LIKE '%' || :cityFilter || '%'
+          )
+          AND (:categoryFilter IS NULL OR category = :categoryFilter)
+          AND (:tollRoadFilter IS NULL OR tollRoadName = :tollRoadFilter)
           AND (:hideOffline = 0 OR isOnline = 1)
-          AND (:searchQuery = '' OR name LIKE '%' || :searchQuery || '%' OR city LIKE '%' || :searchQuery || '%')
-        ORDER BY isFavorite DESC, city ASC, name ASC
+          AND (
+            :searchQuery = '' OR
+            name LIKE '%' || :searchQuery || '%' OR
+            city LIKE '%' || :searchQuery || '%' OR
+            province LIKE '%' || :searchQuery || '%' OR
+            COALESCE(tollRoadName, '') LIKE '%' || :searchQuery || '%' OR
+            sourcePortal LIKE '%' || :searchQuery || '%' OR
+            searchAliases LIKE '%' || :searchQuery || '%'
+          )
+        ORDER BY
+          isFavorite DESC,
+          CASE WHEN :categoryFilter = 'TOLL' THEN COALESCE(kmMarker, 99999.0) ELSE 0.0 END ASC,
+          city ASC,
+          name ASC
         """
     )
     fun observeFiltered(
         cityFilter: String?,
         searchQuery: String,
-        hideOffline: Boolean
+        hideOffline: Boolean,
+        categoryFilter: String?,
+        tollRoadFilter: String?
     ): Flow<List<CameraEntity>>
 
     @Query(
@@ -72,14 +106,59 @@ interface CameraDao {
     @Query("SELECT COUNT(*) FROM cameras")
     suspend fun countAll(): Int
 
+    @Query("SELECT COUNT(*) FROM cameras WHERE sourcePortal != '' OR tollRoadName IS NOT NULL")
+    suspend fun countV2Entries(): Int
+
+    @Query("SELECT COUNT(*) FROM cameras WHERE LOWER(TRIM(city)) = 'tangerang'")
+    suspend fun countLegacyCityEntries(): Int
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertAll(cameras: List<CameraEntity>)
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsert(camera: CameraEntity)
 
+    @Transaction
+    suspend fun mergeCatalogPreservingUserState(
+        incoming: List<CameraEntity>,
+        pruneNonUserMissing: Boolean = false
+    ) {
+        val existingAll = getAllOnce()
+        val existingById = existingAll.associateBy { it.id }
+        val incomingIds = incoming.mapTo(HashSet(incoming.size)) { it.id }
+        val merged = incoming.map { cam ->
+            val prev = existingById[cam.id]
+            if (prev == null) {
+                cam
+            } else {
+                cam.copy(
+                    isFavorite = prev.isFavorite,
+                    isOnline = prev.isOnline,
+                    lastCheckedAt = prev.lastCheckedAt,
+                    lastWatchedAt = prev.lastWatchedAt,
+                    isCustom = prev.isCustom
+                )
+            }
+        }
+        upsertAll(merged)
+        if (pruneNonUserMissing && incoming.isNotEmpty()) {
+            existingAll.forEach { prev ->
+                if (prev.id !in incomingIds && !prev.isCustom && !prev.isFavorite && prev.lastWatchedAt == null) {
+                    deleteById(prev.id)
+                }
+            }
+        }
+    }
+
     @Query("UPDATE cameras SET isOnline = :isOnline, lastCheckedAt = :checkedAt WHERE id = :cameraId")
     suspend fun updateHealth(cameraId: String, isOnline: Boolean, checkedAt: Long)
+
+    @Transaction
+    suspend fun updateHealthBatch(updates: List<Triple<String, Boolean, Long>>) {
+        updates.forEach { (cameraId, isOnline, checkedAt) ->
+            updateHealth(cameraId, isOnline, checkedAt)
+        }
+    }
 
     @Query("UPDATE cameras SET lastWatchedAt = :timestamp WHERE id = :cameraId")
     suspend fun markWatched(cameraId: String, timestamp: Long)

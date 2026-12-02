@@ -1,7 +1,6 @@
 package com.pantau.cctv.ui.dashboard
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -79,45 +78,63 @@ internal fun FilterAndSearchBar(
             }
         }
 
-        LazyRow(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            item {
-                val nearbyLabel = if (state.isNearbyActive && state.nearbyCity != null) {
-                    "Sekitar Saya (${state.nearbyCity})"
-                } else {
-                    "Sekitar Saya"
+        CategorySegmentedRow(
+            selectedCategory = state.selectedCategory,
+            allCount = state.allCamerasCount,
+            streetCount = state.streetCamerasCount,
+            tollCount = state.tollCamerasCount,
+            onSelectCategory = { onEvent(DashboardEvent.SelectCategory(it)) }
+        )
+
+        if (state.selectedCategory == DashboardFilterCategory.TOLL && state.tollCorridors.isNotEmpty()) {
+            TollCorridorChipsRow(
+                corridors = state.tollCorridors,
+                selectedTollRoad = state.selectedTollRoad,
+                totalTollCount = state.tollCamerasCount,
+                onSelectTollRoad = { onEvent(DashboardEvent.SelectTollRoad(it)) }
+            )
+        } else {
+            LazyRow(
+                modifier = Modifier.testTag("city_filter_bar"),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                item {
+                    val nearbyLabel = if (state.isNearbyActive && state.nearbyCity != null) {
+                        "Sekitar Saya (${state.nearbyCity})"
+                    } else {
+                        "Sekitar Saya"
+                    }
+                    FilterChip(
+                        selected = state.isNearbyActive,
+                        onClick = { onEvent(DashboardEvent.OnNearbyChipClicked) },
+                        leadingIcon = {
+                            Icon(
+                                imageVector = Icons.Rounded.LocationOn,
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp)
+                            )
+                        },
+                        label = { Text(nearbyLabel) },
+                        modifier = Modifier.testTag("chip_nearby_hook")
+                    )
                 }
-                FilterChip(
-                    selected = state.isNearbyActive,
-                    onClick = { onEvent(DashboardEvent.OnNearbyChipClicked) },
-                    leadingIcon = {
-                        Icon(
-                            imageVector = Icons.Rounded.LocationOn,
-                            contentDescription = null,
-                            modifier = Modifier.size(16.dp)
-                        )
-                    },
-                    label = { Text(nearbyLabel) },
-                    modifier = Modifier.testTag("chip_nearby_hook")
-                )
-            }
-            item {
-                FilterChip(
-                    selected = !state.isNearbyActive && state.selectedCity == null,
-                    onClick = { onEvent(DashboardEvent.SelectCity(null)) },
-                    label = { Text("Semua (${state.allCamerasCount})") },
-                    modifier = Modifier.testTag("chip_city_all")
-                )
-            }
-            items(state.regions, key = { "${it.city}-${it.province}" }) { region ->
-                FilterChip(
-                    selected = !state.isNearbyActive && state.selectedCity == region.city,
-                    onClick = { onEvent(DashboardEvent.SelectCity(region.city)) },
-                    label = { Text("${region.city} (${region.totalCameras})") },
-                    modifier = Modifier.testTag("chip_city_${region.city.lowercase()}")
-                )
+                item {
+                    FilterChip(
+                        selected = !state.isNearbyActive && state.selectedCity == null,
+                        onClick = { onEvent(DashboardEvent.SelectCity(null)) },
+                        label = { Text("Semua (${state.allCamerasCount})") },
+                        modifier = Modifier.testTag("chip_city_all")
+                    )
+                }
+                items(state.filterBarRegions, key = { "${it.city}-${it.province}" }) { region ->
+                    FilterChip(
+                        selected = !state.isNearbyActive && state.selectedCity == region.city,
+                        onClick = { onEvent(DashboardEvent.SelectCity(region.city)) },
+                        label = { Text("${region.city} (${region.totalCameras})") },
+                        modifier = Modifier.testTag("chip_city_${region.city.lowercase()}")
+                    )
+                }
             }
         }
 
@@ -129,7 +146,7 @@ internal fun FilterAndSearchBar(
             OutlinedTextField(
                 value = state.searchQuery,
                 onValueChange = { onEvent(DashboardEvent.UpdateSearchQuery(it)) },
-                placeholder = { Text("Cari simpang atau kota...") },
+                placeholder = { Text("Cari simpang, kota, kab., atau ruas tol (mis. bogor, cipali, km 47)...") },
                 leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
                 trailingIcon = {
                     if (state.searchQuery.isNotEmpty()) {
@@ -161,32 +178,11 @@ internal fun FilterAndSearchBar(
                     .testTag("chip_hide_offline")
             )
         }
-    }
-}
 
-@Composable
-internal fun EmptyCameraFilterCard(onReset: () -> Unit) {
-    Surface(
-        shape = RoundedCornerShape(16.dp),
-        color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Column(
-            modifier = Modifier.padding(20.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Text(
-                text = "Tidak ada kamera cocok dengan filter saat ini.",
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurface
-            )
-            Text(
-                text = "Reset Filter",
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.clickable(onClick = onReset)
+        if (state.searchQuery.isNotBlank() && state.searchSuggestions.isNotEmpty()) {
+            SearchSuggestionsRow(
+                suggestions = state.searchSuggestions,
+                onApplySuggestion = { onEvent(DashboardEvent.ApplySearchSuggestion(it)) }
             )
         }
     }

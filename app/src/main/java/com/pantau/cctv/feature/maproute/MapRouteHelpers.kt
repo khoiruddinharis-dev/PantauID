@@ -2,7 +2,9 @@ package com.pantau.cctv.feature.maproute
 
 import com.pantau.cctv.core.geo.GeoPoint
 import com.pantau.cctv.domain.model.Camera
+import com.pantau.cctv.domain.model.CameraCategory
 import com.pantau.cctv.domain.model.SavedRoute
+import com.pantau.cctv.ui.dashboard.DashboardFilterCategory
 
 internal fun buildRouteEndpointsState(
     state: MapRouteUiState,
@@ -36,4 +38,13 @@ internal fun fallbackOriginFromCameras(
 ): Pair<GeoPoint, String>? {
     val fallbackCam = cameras.firstOrNull { it.city == city } ?: cameras.firstOrNull() ?: return null
     return GeoPoint(fallbackCam.latitude, fallbackCam.longitude) to "Fallback: ${fallbackCam.city}"
+}
+
+internal fun filterMapCamerasByCategory(
+    cameras: List<Camera>,
+    category: DashboardFilterCategory
+): List<Camera> = when (category) {
+    DashboardFilterCategory.ALL -> cameras
+    DashboardFilterCategory.STREET -> cameras.filter { it.category == CameraCategory.STREET }
+    DashboardFilterCategory.TOLL -> cameras.filter { it.category == CameraCategory.TOLL }
 }

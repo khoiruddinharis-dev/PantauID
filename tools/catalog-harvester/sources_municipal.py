@@ -428,7 +428,16 @@ def harvest_kab_tangerang() -> tuple[list[CatalogEntry], PortalStats]:
         return [], stats
 
     unescaped = html_lib.unescape(text).replace("\\/", "/")
-    data = _decode_json_after_marker(unescaped, r'"cameras"\s*:')
+    raw_cameras = _decode_json_after_marker(unescaped, r'"cameras"\s*:')
+    if (
+        isinstance(raw_cameras, list)
+        and len(raw_cameras) == 2
+        and isinstance(raw_cameras[0], list)
+        and isinstance(raw_cameras[1], dict)
+    ):
+        data = raw_cameras[0]
+    else:
+        data = raw_cameras
     if not isinstance(data, list):
         stats.fetch_status = "PARSE_ERROR"
         return [], stats
@@ -455,7 +464,7 @@ def harvest_kab_tangerang() -> tuple[list[CatalogEntry], PortalStats]:
             fallback_center=(-6.1745, 106.4820),
             fallback_index=idx,
             referer=url,
-            extra_aliases="tangerang kabupaten banten",
+            extra_aliases="tangerang kab. tangerang kabupaten tangerang cikupa jayanti cisauk pasar kemis banten",
         )
         entries.append(entry)
     stats.discovered_count = len(entries)

@@ -2,6 +2,7 @@ package com.pantau.cctv.domain.repository
 
 import com.pantau.cctv.core.AppResult
 import com.pantau.cctv.domain.model.Camera
+import com.pantau.cctv.domain.model.CameraCategory
 import com.pantau.cctv.domain.model.RegionSummary
 import com.pantau.cctv.domain.model.StreamProtocol
 import kotlinx.coroutines.flow.Flow
@@ -32,6 +33,14 @@ interface CameraRepository {
         hideOffline: Boolean = false
     ): Flow<List<Camera>>
 
+    fun observeCamerasFiltered(
+        cityFilter: String? = null,
+        categoryFilter: CameraCategory? = null,
+        tollRoadFilter: String? = null,
+        searchQuery: String = "",
+        hideOffline: Boolean = false
+    ): Flow<List<Camera>> = observeCameras(cityFilter, searchQuery, hideOffline)
+
     fun observeRegions(): Flow<List<RegionSummary>>
 
     fun observeWatchHistory(limit: Int = 50): Flow<List<Camera>>
@@ -49,4 +58,9 @@ interface CameraRepository {
     suspend fun clearWatchHistory()
 
     suspend fun refreshHealthAll(): AppResult<HealthRefreshSummary>
+
+    suspend fun refreshHealthScoped(
+        cameraIds: List<String>?,
+        onProgress: (checkedCount: Int, totalCount: Int) -> Unit = { _, _ -> }
+    ): AppResult<HealthRefreshSummary> = refreshHealthAll()
 }

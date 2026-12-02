@@ -79,7 +79,11 @@ fun PlayerScreen(
                 .background(Color.Black)
                 .testTag("player_pip_surface")
         ) {
-            PlayerSurfaceBox(surfaceHost = surfaceHost, modifier = Modifier.fillMaxSize())
+            PlayerSurfaceBox(
+                surfaceHost = surfaceHost,
+                isStillStreamMode = state.isStillStreamMode,
+                modifier = Modifier.fillMaxSize()
+            )
         }
         return
     }
@@ -95,7 +99,11 @@ fun PlayerScreen(
                     indication = null
                 ) { controlsVisible = !controlsVisible }
         ) {
-            PlayerSurfaceBox(surfaceHost = surfaceHost, modifier = Modifier.fillMaxSize())
+            PlayerSurfaceBox(
+                surfaceHost = surfaceHost,
+                isStillStreamMode = state.isStillStreamMode,
+                modifier = Modifier.fillMaxSize()
+            )
             PlayerOverlayControls(
                 state = state,
                 controlsVisible = controlsVisible,
@@ -234,7 +242,11 @@ private fun VideoStageCard(
                 onClick = onToggleControls
             )
     ) {
-        PlayerSurfaceBox(surfaceHost = surfaceHost, modifier = Modifier.fillMaxSize())
+        PlayerSurfaceBox(
+            surfaceHost = surfaceHost,
+            isStillStreamMode = state.isStillStreamMode,
+            modifier = Modifier.fillMaxSize()
+        )
         PlayerOverlayControls(
             state = state,
             controlsVisible = controlsVisible,

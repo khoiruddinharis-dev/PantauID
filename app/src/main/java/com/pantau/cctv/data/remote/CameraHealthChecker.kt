@@ -4,7 +4,10 @@ import com.pantau.cctv.core.AppLogger
 import com.pantau.cctv.core.DispatcherProvider
 import com.pantau.cctv.domain.model.Camera
 import java.io.IOException
+import java.security.cert.CertPathValidatorException
 import java.util.concurrent.TimeUnit
+import javax.net.ssl.SSLException
+import javax.net.ssl.SSLHandshakeException
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -19,9 +22,10 @@ data class HealthCheckResult(
 
 /**
  * Lightweight OkHttp camera reachability probe executing on [DispatcherProvider.io].
+ * Keeps standard Android TLS validation intact and reports certificate issues transparently.
  */
 class CameraHealthChecker(
-    private val okHttpClient: OkHttpClient,
+    okHttpClient: OkHttpClient,
     private val dispatcherProvider: DispatcherProvider,
     private val logger: AppLogger,
     private val clockMs: () -> Long = { System.currentTimeMillis() }
@@ -84,6 +88,20 @@ class CameraHealthChecker(
                     failureReason = if (online) null else "HTTP $code"
                 )
             }
+        } catch (e: SSLException) {
+            val reason = if (e is SSLHandshakeException || e.cause is CertPathValidatorException) {
+                "Sertifikat TLS/SSL bermasalah atau kedaluwarsa"
+            } else {
+                "Kegagalan TLS: ${e.message}"
+            }
+            logger.warn(TAG, "Camera ${camera.id} TLS error for $url: $reason", e)
+            HealthCheckResult(
+                cameraId = camera.id,
+                isOnline = false,
+                httpCode = null,
+                checkedAtMs = checkedAt,
+                failureReason = reason
+            )
         } catch (e: IOException) {
             logger.warn(TAG, "Camera ${camera.id} probe failed for $url: ${e.message}", e)
             HealthCheckResult(

@@ -1,10 +1,5 @@
 package com.pantau.cctv.ui.dashboard
 
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -26,14 +21,12 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.OpenInFull
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.StarBorder
-import androidx.compose.material.icons.rounded.VideocamOff
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -49,6 +42,7 @@ import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import com.pantau.cctv.core.location.DistanceFormatter
 import com.pantau.cctv.domain.model.Camera
+import com.pantau.cctv.domain.model.CameraCategory
 import com.pantau.cctv.engine.thumbnail.ThumbnailEntry
 import com.pantau.cctv.engine.thumbnail.ThumbnailStatus
 import com.pantau.cctv.ui.theme.LocalPantauStatusColors
@@ -67,6 +61,7 @@ fun CameraGridCard(
 ) {
     val statusColors = LocalPantauStatusColors.current
     val compactRes = TimeLabelFormatter.formatCompactResolution(camera.nativeResolution)
+    val kmBadge = if (camera.category == CameraCategory.TOLL) camera.formattedKmBadge() else null
     val freshnessLabel = when (thumbnail?.status) {
         ThumbnailStatus.READY -> TimeLabelFormatter.formatRelativeAge(
             updatedAtEpochMs = thumbnail.updatedAtEpochMs,
@@ -124,7 +119,6 @@ fun CameraGridCard(
                         )
                 )
 
-                // Top-left status indicator
                 Surface(
                     shape = CircleShape,
                     color = Color.Black.copy(alpha = 0.62f),
@@ -141,9 +135,7 @@ fun CameraGridCard(
                             modifier = Modifier
                                 .size(7.dp)
                                 .clip(CircleShape)
-                                .background(
-                                    if (camera.isOnline) statusColors.online else statusColors.offline
-                                )
+                                .background(if (camera.isOnline) statusColors.online else statusColors.offline)
                         )
                         Text(
                             text = if (camera.isOnline) "Online" else "Offline",
@@ -153,7 +145,6 @@ fun CameraGridCard(
                     }
                 }
 
-                // Top-right favorite + expand actions
                 Row(
                     modifier = Modifier
                         .align(Alignment.TopEnd)
@@ -188,7 +179,6 @@ fun CameraGridCard(
                     }
                 }
 
-                // Bottom-left freshness badge
                 Surface(
                     shape = CircleShape,
                     color = Color.Black.copy(alpha = 0.62f),
@@ -202,6 +192,25 @@ fun CameraGridCard(
                         color = Color.White.copy(alpha = 0.92f),
                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
                     )
+                }
+
+                if (kmBadge != null) {
+                    Surface(
+                        shape = RoundedCornerShape(8.dp),
+                        color = Color(0xFFD97706).copy(alpha = 0.92f),
+                        modifier = Modifier
+                            .align(Alignment.BottomEnd)
+                            .padding(8.dp)
+                            .testTag("km_badge_${camera.id}")
+                    ) {
+                        Text(
+                            text = kmBadge,
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = Color.White,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+                        )
+                    }
                 }
             }
 
@@ -220,8 +229,13 @@ fun CameraGridCard(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
+                    val regionText = if (camera.category == CameraCategory.TOLL && !camera.tollRoadName.isNullOrBlank()) {
+                        "${camera.tollRoadName} · ${camera.city}"
+                    } else {
+                        camera.city
+                    }
                     Text(
-                        text = camera.city,
+                        text = regionText,
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
@@ -236,6 +250,13 @@ fun CameraGridCard(
                                 modifier = Modifier.testTag("distance_badge_${camera.id}")
                             )
                         }
+                        if (camera.category == CameraCategory.TOLL) {
+                            MetaBadge(
+                                text = "TOL",
+                                containerColor = Color(0xFFFEF3C7),
+                                contentColor = Color(0xFFB45309)
+                            )
+                        }
                         MetaBadge(text = camera.protocol.name)
                         if (compactRes != null) {
                             MetaBadge(text = compactRes)
@@ -244,50 +265,5 @@ fun CameraGridCard(
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun ThumbnailShimmerPlaceholder(isError: Boolean) {
-    val transition = rememberInfiniteTransition(label = "thumb_shimmer")
-    val alpha by transition.animateFloat(
-        initialValue = 0.12f,
-        targetValue = 0.30f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 900),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "shimmer_alpha"
-    )
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(Color.White.copy(alpha = if (isError) 0.05f else alpha)),
-        contentAlignment = Alignment.Center
-    ) {
-        if (isError) {
-            Icon(
-                imageVector = Icons.Rounded.VideocamOff,
-                contentDescription = null,
-                tint = Color.White.copy(alpha = 0.45f),
-                modifier = Modifier.size(28.dp)
-            )
-        }
-    }
-}
-
-@Composable
-private fun MetaBadge(text: String, modifier: Modifier = Modifier) {
-    Surface(
-        shape = RoundedCornerShape(6.dp),
-        color = MaterialTheme.colorScheme.surfaceVariant,
-        modifier = modifier
-    ) {
-        Text(
-            text = text,
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
-        )
     }
 }

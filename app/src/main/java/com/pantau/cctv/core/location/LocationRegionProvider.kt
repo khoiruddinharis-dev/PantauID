@@ -15,6 +15,7 @@ import com.google.android.gms.location.Priority
 import com.google.android.gms.tasks.CancellationTokenSource
 import com.pantau.cctv.core.AppLogger
 import com.pantau.cctv.core.DispatcherProvider
+import com.pantau.cctv.core.common.RegionMatcher
 import com.pantau.cctv.core.geo.GeoMath
 import com.pantau.cctv.domain.model.Camera
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -139,7 +140,7 @@ object NearbyRegionResolver {
             return CoordinateFix(state.userLat, state.userLon)
         }
         val cityCams = cameras.filter {
-            (state.selectedCity == null || it.city == state.selectedCity) &&
+            RegionMatcher.matchesRegion(it, state.selectedCity) &&
                 isValidLatLon(it.latitude, it.longitude)
         }
         if (cityCams.isEmpty()) return null

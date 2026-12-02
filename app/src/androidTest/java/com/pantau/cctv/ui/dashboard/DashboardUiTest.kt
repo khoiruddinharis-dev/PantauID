@@ -13,6 +13,7 @@ import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
@@ -315,21 +316,31 @@ class DashboardUiTest {
 
     @Test
     fun monitorScreenFiltersByCitySearchScrollsAndTogglesFavorite() {
-        val firstJogja = seedCameras.first { it.city == "Yogyakarta" }
-        val firstBandung = seedCameras.first { it.city == "Bandung" }
-        val lastCamera = seedCameras.last()
+        val sortedSeed = seedCameras.sortedWith(compareBy<Camera> { it.city }.thenBy { it.name })
+        val jogjaCameras = sortedSeed.filter { it.city == "Yogyakarta" }
+        val firstJogja = jogjaCameras.first()
+        val scrollTargetJogja = jogjaCameras[minOf(15, jogjaCameras.lastIndex)]
+        val firstBandung = sortedSeed.first { it.city == "Bandung" }
 
         composeRule.onNodeWithTag("camera_region_summary")
             .assertTextContains("${seedCameras.size} kamera", substring = true)
 
-        // Filter to Yogyakarta
+        // Filter to Yogyakarta (148 cameras)
         composeRule.onNodeWithTag("chip_city_yogyakarta").performClick()
         composeRule.waitUntil(5_000L) {
-            composeRule.onAllNodesWithTag("camera_card_${firstBandung.id}").fetchSemanticsNodes().isEmpty()
+            composeRule.onAllNodesWithTag("camera_card_${firstBandung.id}").fetchSemanticsNodes().isEmpty() &&
+                composeRule.onAllNodesWithTag("camera_card_${firstJogja.id}").fetchSemanticsNodes().isNotEmpty()
         }
         composeRule.onNodeWithTag("camera_card_${firstJogja.id}").assertIsDisplayed()
 
-        // Clear city filter and search for Bandung camera name
+        // Scroll Yogyakarta grid to off-screen item and toggle favorite
+        composeRule.onNodeWithTag("monitor_grid")
+            .performScrollToNode(hasTestTag("camera_card_${scrollTargetJogja.id}"))
+        composeRule.onNodeWithTag("camera_card_${scrollTargetJogja.id}").assertIsDisplayed()
+        composeRule.onNodeWithTag("favorite_btn_${scrollTargetJogja.id}").performClick()
+
+        // Scroll back to header and clear city filter, then search for Bandung camera name
+        composeRule.onNodeWithTag("monitor_grid").performScrollToIndex(0)
         composeRule.onNodeWithTag("chip_city_all").performClick()
         composeRule.onNodeWithTag("search_camera_input").performTextInput(firstBandung.name)
         composeRule.waitUntil(5_000L) {
@@ -342,21 +353,18 @@ class DashboardUiTest {
         composeRule.onNodeWithTag("search_camera_input").performTextReplacement("")
         composeRule.onNodeWithTag("chip_hide_offline").performClick()
         composeRule.onNodeWithTag("chip_hide_offline").performClick()
-
-        // Scroll grid smoothly to last item and toggle favorite
-        composeRule.onNodeWithTag("monitor_grid")
-            .performScrollToNode(hasTestTag("camera_card_${lastCamera.id}"))
-        composeRule.onNodeWithTag("camera_card_${lastCamera.id}").assertIsDisplayed()
-        composeRule.onNodeWithTag("favorite_btn_${lastCamera.id}").performClick()
     }
 
     @Test
     fun previewWatchHistoryHealthSheetAndRegionNavigationWorkEndToEnd() {
-        val firstJogja = seedCameras.first { it.city == "Yogyakarta" }
+        val sortedSeed = seedCameras.sortedWith(compareBy<Camera> { it.city }.thenBy { it.name })
+        val firstJogja = sortedSeed.first { it.city == "Yogyakarta" }
 
-        // Scroll to Yogyakarta camera card, open PlayerScreen (marks watch history), then return cleanly
-        composeRule.onNodeWithTag("monitor_grid")
-            .performScrollToNode(hasTestTag("camera_card_${firstJogja.id}"))
+        // Filter to Yogyakarta, open PlayerScreen (marks watch history), then return cleanly
+        composeRule.onNodeWithTag("chip_city_yogyakarta").performClick()
+        composeRule.waitUntil(5_000L) {
+            composeRule.onAllNodesWithTag("camera_card_${firstJogja.id}").fetchSemanticsNodes().isNotEmpty()
+        }
         composeRule.onNodeWithTag("camera_card_${firstJogja.id}").performClick()
         composeRule.onNodeWithTag("player_screen").assertIsDisplayed()
         composeRule.onNodeWithTag("player_btn_back").performClick()

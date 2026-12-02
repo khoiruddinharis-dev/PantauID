@@ -1,15 +1,20 @@
 package com.pantau.cctv.data.local.entity
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
 import com.pantau.cctv.domain.model.Camera
+import com.pantau.cctv.domain.model.CameraCategory
 import com.pantau.cctv.domain.model.StreamProtocol
 
 @Entity(
     tableName = "cameras",
     indices = [
         Index(value = ["city"]),
+        Index(value = ["province"]),
+        Index(value = ["category"]),
+        Index(value = ["tollRoadName"]),
         Index(value = ["lastWatchedAt"]),
         Index(value = ["isOnline"])
     ]
@@ -31,7 +36,15 @@ data class CameraEntity(
     val lastCheckedAt: Long?,
     val lastWatchedAt: Long?,
     val nativeResolution: String?,
-    val isCustom: Boolean
+    val isCustom: Boolean,
+    @ColumnInfo(defaultValue = "'STREET'")
+    val category: String = CameraCategory.STREET.name,
+    val tollRoadName: String? = null,
+    val kmMarker: Double? = null,
+    @ColumnInfo(defaultValue = "''")
+    val searchAliases: String = "",
+    @ColumnInfo(defaultValue = "''")
+    val sourcePortal: String = ""
 ) {
     fun toDomain(): Camera = Camera(
         id = id,
@@ -50,7 +63,12 @@ data class CameraEntity(
         lastCheckedAt = lastCheckedAt,
         lastWatchedAt = lastWatchedAt,
         nativeResolution = nativeResolution,
-        isCustom = isCustom
+        isCustom = isCustom,
+        category = CameraCategory.fromRaw(category),
+        tollRoadName = tollRoadName,
+        kmMarker = kmMarker,
+        searchAliases = searchAliases,
+        sourcePortal = sourcePortal
     )
 
     companion object {
@@ -71,7 +89,12 @@ data class CameraEntity(
             lastCheckedAt = camera.lastCheckedAt,
             lastWatchedAt = camera.lastWatchedAt,
             nativeResolution = camera.nativeResolution,
-            isCustom = camera.isCustom
+            isCustom = camera.isCustom,
+            category = camera.category.name,
+            tollRoadName = camera.tollRoadName,
+            kmMarker = camera.kmMarker,
+            searchAliases = camera.searchAliases,
+            sourcePortal = camera.sourcePortal
         )
     }
 }

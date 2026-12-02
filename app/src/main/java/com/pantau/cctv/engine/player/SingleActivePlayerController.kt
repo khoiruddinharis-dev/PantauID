@@ -1,8 +1,10 @@
 package com.pantau.cctv.engine.player
 
 import android.content.Context
+import android.graphics.Bitmap
 import android.view.SurfaceView
 import androidx.annotation.OptIn
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.PlaybackException
@@ -32,8 +34,8 @@ import kotlinx.coroutines.launch
 import okhttp3.OkHttpClient
 
 /**
- * Singleton Media3 controller enforcing strictly <= 1 active ExoPlayer instance across the entire app,
- * dynamic HTTP header injection per camera, HD+ quality selection, and instant harvester yielding.
+ * Singleton media controller enforcing <= 1 ExoPlayer instance for HLS while routing
+ * SNAPSHOT/MJPEG cameras cleanly to [SnapshotStreamSessionManager] with instant harvester yield.
  */
 @OptIn(UnstableApi::class)
 class SingleActivePlayerController(
@@ -55,6 +57,9 @@ class SingleActivePlayerController(
         .addInterceptor(headerInterceptor)
         .build()
 
+    private val snapshotSession = SnapshotStreamSessionManager(baseOkHttpClient, mainScope, dispatcherProvider, logger)
+    val stillImageFrame: StateFlow<ImageBitmap?> get() = snapshotSession.imageBitmap
+
     private var exoPlayer: ExoPlayer? = null
     private var attachedViewRef: WeakReference<PlayerView>? = null
     private val activePlayerCount = AtomicInteger(0)
@@ -64,9 +69,7 @@ class SingleActivePlayerController(
 
     private val playerListener = object : Player.Listener {
         override fun onPlaybackStateChanged(playbackState: Int) {
-            _state.update {
-                it.copy(isBuffering = playbackState == Player.STATE_BUFFERING)
-            }
+            _state.update { it.copy(isBuffering = playbackState == Player.STATE_BUFFERING) }
         }
 
         override fun onIsPlayingChanged(isPlaying: Boolean) {
@@ -75,107 +78,82 @@ class SingleActivePlayerController(
 
         override fun onTracksChanged(tracks: Tracks) {
             val player = exoPlayer ?: return
-            val current = _state.value
-            val snapshot = HlsQualityTrackManager.inspectCurrentTracks(
-                player = player,
-                requestedTier = current.qualitySnapshot.selectedTier,
-                fallbackHeightHint = current.videoHeightHint
-            )
-            _state.update { it.copy(qualitySnapshot = snapshot) }
+            val cur = _state.value
+            val snap = HlsQualityTrackManager.inspectCurrentTracks(player, cur.qualitySnapshot.selectedTier, cur.videoHeightHint)
+            _state.update { it.copy(qualitySnapshot = snap) }
         }
 
         override fun onVideoSizeChanged(videoSize: VideoSize) {
             if (videoSize.height <= 0) return
             val player = exoPlayer ?: return
-            _state.update { current ->
-                val updated = HlsQualityTrackManager.inspectCurrentTracks(
-                    player = player,
-                    requestedTier = current.qualitySnapshot.selectedTier,
-                    fallbackHeightHint = videoSize.height
-                )
-                current.copy(videoHeightHint = videoSize.height, qualitySnapshot = updated)
+            _state.update { cur ->
+                val updated = HlsQualityTrackManager.inspectCurrentTracks(player, cur.qualitySnapshot.selectedTier, videoSize.height)
+                cur.copy(videoHeightHint = videoSize.height, qualitySnapshot = updated)
             }
         }
 
         override fun onPlayerError(error: PlaybackException) {
             logger.warn(TAG, "ExoPlayer playback error (${error.errorCodeName}): ${error.message}", error)
-            _state.update {
-                it.copy(
-                    isPlaying = false,
-                    isBuffering = false,
-                    error = PlayerErrorMapper.map(error)
-                )
-            }
+            _state.update { it.copy(isPlaying = false, isBuffering = false, error = PlayerErrorMapper.map(error)) }
         }
     }
 
-    override fun startSession(
-        camera: Camera,
-        playlist: List<Camera>,
-        initialQuality: QualityTier
-    ) {
+    override fun startSession(camera: Camera, playlist: List<Camera>, initialQuality: QualityTier) {
+        beginPlaybackState(camera = camera, playlist = playlist, tier = initialQuality)
+    }
+
+    override fun switchCamera(camera: Camera) {
+        val currentPlaylist = _state.value.playlist
+        val playlist = if (currentPlaylist.any { it.id == camera.id }) currentPlaylist else listOf(camera) + currentPlaylist
+        beginPlaybackState(camera = camera, playlist = playlist, tier = _state.value.qualitySnapshot.selectedTier)
+    }
+
+    private fun beginPlaybackState(camera: Camera, playlist: List<Camera>, tier: QualityTier) {
         harvester.suspendForPlayer()
+        val stillMode = SnapshotStreamSessionManager.isStillProtocol(camera)
         _state.update {
             it.copy(
                 activeCamera = camera,
                 playlist = playlist,
                 isSessionActive = true,
+                isStillStreamMode = stillMode,
                 isBuffering = true,
                 videoHeightHint = parseHintHeight(camera.nativeResolution),
-                qualitySnapshot = StreamQualitySnapshot(selectedTier = initialQuality),
+                qualitySnapshot = if (stillMode) {
+                    SnapshotStreamSessionManager.stillQualitySnapshot(camera, null)
+                } else {
+                    StreamQualitySnapshot(selectedTier = tier)
+                },
                 error = null
             )
         }
-        mainScope.launch {
-            prepareMediaOnMain(camera, initialQuality = initialQuality)
-        }
-    }
-
-    override fun switchCamera(camera: Camera) {
-        harvester.suspendForPlayer()
-        val preservedTier = _state.value.qualitySnapshot.selectedTier
-        _state.update { current ->
-            val playlist = if (current.playlist.any { it.id == camera.id }) {
-                current.playlist
-            } else {
-                listOf(camera) + current.playlist
-            }
-            current.copy(
-                activeCamera = camera,
-                playlist = playlist,
-                isSessionActive = true,
-                isBuffering = true,
-                videoHeightHint = parseHintHeight(camera.nativeResolution),
-                qualitySnapshot = StreamQualitySnapshot(selectedTier = preservedTier),
-                error = null
-            )
-        }
-        mainScope.launch {
-            prepareMediaOnMain(camera, initialQuality = preservedTier)
-        }
+        mainScope.launch { launchActiveMedia(camera, tier) }
     }
 
     override fun selectQuality(tier: QualityTier) {
+        if (_state.value.isStillStreamMode) return
         mainScope.launch {
             val player = exoPlayer ?: return@launch
-            val snapshot = HlsQualityTrackManager.applyTierToPlayer(
-                player = player,
-                requestedTier = tier,
-                fallbackHeightHint = _state.value.videoHeightHint
-            )
+            val snapshot = HlsQualityTrackManager.applyTierToPlayer(player, tier, _state.value.videoHeightHint)
             _state.update { it.copy(qualitySnapshot = snapshot) }
         }
     }
 
     override fun togglePlayPause() {
+        val currentCam = _state.value.activeCamera ?: return
+        if (_state.value.isStillStreamMode) {
+            if (_state.value.isPlaying) {
+                snapshotSession.pause { _state.update { it.copy(isPlaying = false, isBuffering = false) } }
+            } else {
+                snapshotSession.resume { buf, play, res, err -> updateStillState(currentCam, buf, play, res, err) }
+            }
+            return
+        }
         mainScope.launch {
             val player = exoPlayer ?: return@launch
-            if (player.isPlaying || player.playWhenReady) {
-                player.pause()
-            } else {
-                if (player.playbackState == Player.STATE_IDLE) {
-                    player.prepare()
-                }
+            if (player.isPlaying || player.playWhenReady) player.pause()
+            else {
+                if (player.playbackState == Player.STATE_IDLE) player.prepare()
                 player.play()
             }
         }
@@ -183,9 +161,8 @@ class SingleActivePlayerController(
 
     override fun toggleMute() {
         mainScope.launch {
-            val player = exoPlayer ?: return@launch
             val nextMuted = !_state.value.isMuted
-            player.volume = if (nextMuted) 0f else 1f
+            exoPlayer?.volume = if (nextMuted) 0f else 1f
             _state.update { it.copy(isMuted = nextMuted) }
         }
     }
@@ -194,21 +171,23 @@ class SingleActivePlayerController(
         val currentCam = _state.value.activeCamera ?: return
         val currentTier = _state.value.qualitySnapshot.selectedTier
         _state.update { it.copy(isBuffering = true, error = null) }
-        mainScope.launch {
-            prepareMediaOnMain(currentCam, initialQuality = currentTier)
+        if (_state.value.isStillStreamMode) {
+            snapshotSession.retry { buf, play, res, err -> updateStillState(currentCam, buf, play, res, err) }
+            return
         }
+        mainScope.launch { prepareMediaOnMain(currentCam, currentTier) }
     }
 
     override fun pauseOrReleaseOnBackground(inPictureInPictureMode: Boolean) {
-        if (inPictureInPictureMode) return
-        if (_state.value.isSessionActive) {
-            logger.info(TAG, "Releasing ExoPlayer cleanly on background exit (non-PiP)")
+        if (!inPictureInPictureMode && _state.value.isSessionActive) {
+            logger.info(TAG, "Releasing active player session on background exit (non-PiP)")
             closeSession()
         }
     }
 
     override fun closeSession() {
         _state.update { PlayerEngineState() }
+        snapshotSession.stop()
         mainScope.launch {
             releasePlayerOnMain()
             harvester.resumeAfterPlayer()
@@ -229,24 +208,38 @@ class SingleActivePlayerController(
         }
     }
 
-    fun currentSurfaceView(): SurfaceView? {
-        return attachedViewRef?.get()?.videoSurfaceView as? SurfaceView
+    fun currentSurfaceView(): SurfaceView? = attachedViewRef?.get()?.videoSurfaceView as? SurfaceView
+    fun currentStillBitmap(): Bitmap? = snapshotSession.currentStillBitmap()
+    fun currentActiveInstanceCount(): Int = activePlayerCount.get()
+
+    private fun launchActiveMedia(camera: Camera, initialQuality: QualityTier) {
+        if (SnapshotStreamSessionManager.isStillProtocol(camera)) {
+            releasePlayerOnMain()
+            snapshotSession.start(camera) { buf, play, res, err -> updateStillState(camera, buf, play, res, err) }
+        } else {
+            snapshotSession.stop()
+            prepareMediaOnMain(camera, initialQuality)
+        }
     }
 
-    fun currentActiveInstanceCount(): Int = activePlayerCount.get()
+    private fun updateStillState(cam: Camera, buffering: Boolean, playing: Boolean, resolution: String?, error: PlayerErrorState?) {
+        _state.update { cur ->
+            if (cur.activeCamera?.id != cam.id) return@update cur
+            cur.copy(
+                isBuffering = buffering,
+                isPlaying = playing,
+                qualitySnapshot = SnapshotStreamSessionManager.stillQualitySnapshot(cam, resolution),
+                error = error
+            )
+        }
+    }
 
     private fun prepareMediaOnMain(camera: Camera, initialQuality: QualityTier?) {
         val player = getOrCreatePlayerOnMain()
-        val resolvedHeaders = CameraHttpHeadersResolver.resolve(camera)
-        headerInterceptor.updateHeaders(resolvedHeaders)
+        headerInterceptor.updateHeaders(CameraHttpHeadersResolver.resolve(camera))
         if (initialQuality != null) {
-            HlsQualityTrackManager.applyTierToPlayer(
-                player = player,
-                requestedTier = initialQuality,
-                fallbackHeightHint = parseHintHeight(camera.nativeResolution)
-            )
+            HlsQualityTrackManager.applyTierToPlayer(player, initialQuality, parseHintHeight(camera.nativeResolution))
         }
-
         val uri = camera.streamUrl.ifBlank { camera.snapshotUrl.orEmpty() }
         val itemBuilder = MediaItem.Builder().setUri(uri)
         if (camera.protocol == StreamProtocol.HLS || uri.contains(".m3u8", ignoreCase = true)) {
@@ -260,14 +253,11 @@ class SingleActivePlayerController(
     private fun getOrCreatePlayerOnMain(): ExoPlayer {
         exoPlayer?.let { return it }
         val dataSourceFactory = OkHttpDataSource.Factory(playerOkHttpClient)
-        val mediaSourceFactory = DefaultMediaSourceFactory(appContext)
-            .setDataSourceFactory(dataSourceFactory)
-        val created = ExoPlayer.Builder(appContext)
-            .setMediaSourceFactory(mediaSourceFactory)
-            .build().apply {
-                addListener(playerListener)
-                volume = if (_state.value.isMuted) 0f else 1f
-            }
+        val mediaSourceFactory = DefaultMediaSourceFactory(appContext).setDataSourceFactory(dataSourceFactory)
+        val created = ExoPlayer.Builder(appContext).setMediaSourceFactory(mediaSourceFactory).build().apply {
+            addListener(playerListener)
+            volume = if (_state.value.isMuted) 0f else 1f
+        }
         exoPlayer = created
         val count = activePlayerCount.incrementAndGet()
         logger.info(TAG, "Created single ExoPlayer instance (activeCount=$count)")
@@ -277,22 +267,21 @@ class SingleActivePlayerController(
 
     private fun releasePlayerOnMain() {
         attachedViewRef?.get()?.player = null
-        val existing = exoPlayer
-        if (existing != null) {
-            existing.removeListener(playerListener)
-            existing.stop()
-            existing.clearMediaItems()
-            existing.release()
-            exoPlayer = null
-            activePlayerCount.decrementAndGet().coerceAtLeast(0)
-            logger.info(TAG, "Released ExoPlayer deterministically")
+        val existing = exoPlayer ?: run {
+            headerInterceptor.clear()
+            return
         }
+        existing.removeListener(playerListener)
+        existing.stop()
+        existing.clearMediaItems()
+        existing.release()
+        exoPlayer = null
+        activePlayerCount.decrementAndGet().coerceAtLeast(0)
+        logger.info(TAG, "Released ExoPlayer deterministically")
         headerInterceptor.clear()
     }
 
-    private fun parseHintHeight(raw: String?): Int {
-        return raw?.substringAfter('x', "")?.trim()?.toIntOrNull() ?: 0
-    }
+    private fun parseHintHeight(raw: String?): Int = raw?.substringAfter('x', "")?.trim()?.toIntOrNull() ?: 0
 
     companion object {
         private const val TAG = "SingleActivePlayer"

@@ -19,12 +19,15 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Stop
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
@@ -44,6 +47,7 @@ import com.pantau.cctv.ui.theme.LocalPantauStatusColors
 fun HealthStatusSheet(
     state: DashboardUiState,
     onRefreshHealth: () -> Unit,
+    onStopHealthCheck: () -> Unit = {},
     onDismiss: () -> Unit
 ) {
     val statusColors = LocalPantauStatusColors.current
@@ -87,13 +91,34 @@ fun HealthStatusSheet(
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
 
+            Text(
+                text = "Cakupan filter aktif: ${state.healthCheckScopeLabel} (${state.cameras.size} kamera · maks 3/host)",
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.primary
+            )
+
+            val progress = state.healthCheckProgress
+            if (state.isCheckingHealth && progress != null && progress.second > 0) {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    LinearProgressIndicator(
+                        progress = { (progress.first.toFloat() / progress.second).coerceIn(0f, 1f) },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Text(
+                        text = "Memeriksa batch ${progress.first}/${progress.second} kamera...",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+
             LazyColumn(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(max = 260.dp),
+                    .heightIn(max = 240.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                items(state.regions, key = { "health_${it.city}" }) { region ->
+                items(state.regions, key = { "health_${it.city}_${it.province}" }) { region ->
                     val regOffline = (region.totalCameras - region.onlineCameras).coerceAtLeast(0)
                     Surface(
                         shape = RoundedCornerShape(12.dp),
@@ -126,21 +151,37 @@ fun HealthStatusSheet(
                 }
             }
 
-            Button(
-                onClick = onRefreshHealth,
-                enabled = !state.isCheckingHealth,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .testTag("btn_recheck_all_servers")
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
+                Button(
+                    onClick = onRefreshHealth,
+                    enabled = !state.isCheckingHealth,
+                    modifier = Modifier
+                        .weight(1f)
+                        .testTag("btn_recheck_all_servers")
+                ) {
+                    if (state.isCheckingHealth) {
+                        CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text("Memeriksa...")
+                    } else {
+                        Icon(Icons.Rounded.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text("Cek Ulang Server (${state.cameras.size})")
+                    }
+                }
                 if (state.isCheckingHealth) {
-                    CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text("Memeriksa Server...")
-                } else {
-                    Icon(Icons.Rounded.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text("Cek Ulang Semua Server")
+                    Button(
+                        onClick = onStopHealthCheck,
+                        colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
+                        modifier = Modifier.testTag("btn_stop_health_check")
+                    ) {
+                        Icon(Icons.Rounded.Stop, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text("Hentikan")
+                    }
                 }
             }
             Spacer(modifier = Modifier.height(14.dp))

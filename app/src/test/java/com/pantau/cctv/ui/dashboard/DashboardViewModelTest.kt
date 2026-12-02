@@ -7,6 +7,7 @@ import com.pantau.cctv.core.AppError
 import com.pantau.cctv.core.AppLogger
 import com.pantau.cctv.core.AppResult
 import com.pantau.cctv.core.TestDispatcherProvider
+import com.pantau.cctv.core.common.RegionMatcher
 import com.pantau.cctv.core.location.CoordinateFix
 import com.pantau.cctv.core.location.DeviceCoordinateFetcher
 import com.pantau.cctv.core.location.LocationRegionProvider
@@ -14,7 +15,9 @@ import com.pantau.cctv.core.location.ManualCityPreferences
 import com.pantau.cctv.core.power.DevicePowerGuard
 import com.pantau.cctv.domain.grid.GridDensityMode
 import com.pantau.cctv.domain.model.Camera
+import com.pantau.cctv.domain.model.CameraCategory
 import com.pantau.cctv.domain.model.RegionSummary
+import com.pantau.cctv.domain.model.SmartCameraSearchEngine
 import com.pantau.cctv.domain.model.StreamProtocol
 import com.pantau.cctv.domain.repository.CameraRepository
 import com.pantau.cctv.domain.repository.HealthRefreshSummary
@@ -80,6 +83,8 @@ class DashboardViewModelTest {
             harness.viewModel.onEvent(DashboardEvent.SelectCity(null))
             harness.viewModel.onEvent(DashboardEvent.ToggleHideOffline)
             harness.viewModel.onEvent(DashboardEvent.UpdateSearchQuery("Bandung"))
+            runCurrent()
+            advanceTimeBy(250L)
             runCurrent()
             assertEquals(listOf("bd-1"), harness.viewModel.uiState.value.cameras.map { it.id })
 
@@ -308,13 +313,21 @@ class DashboardViewModelTest {
             cityFilter: String?,
             searchQuery: String,
             hideOffline: Boolean
+        ): Flow<List<Camera>> = observeCamerasFiltered(cityFilter, null, null, searchQuery, hideOffline)
+
+        override fun observeCamerasFiltered(
+            cityFilter: String?,
+            categoryFilter: CameraCategory?,
+            tollRoadFilter: String?,
+            searchQuery: String,
+            hideOffline: Boolean
         ): Flow<List<Camera>> = camerasFlow.map { list ->
             list.filter { cam ->
-                (cityFilter == null || cam.city == cityFilter) &&
+                RegionMatcher.matchesRegion(cam, cityFilter) &&
+                    (categoryFilter == null || cam.category == categoryFilter) &&
+                    (tollRoadFilter == null || cam.tollRoadName == tollRoadFilter) &&
                     (!hideOffline || cam.isOnline) &&
-                    (searchQuery.isBlank() ||
-                        cam.name.contains(searchQuery, ignoreCase = true) ||
-                        cam.city.contains(searchQuery, ignoreCase = true))
+                    SmartCameraSearchEngine.matches(cam, searchQuery)
             }
         }
 

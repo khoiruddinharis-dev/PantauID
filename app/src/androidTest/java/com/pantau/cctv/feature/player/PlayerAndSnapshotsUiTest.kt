@@ -111,13 +111,15 @@ class PlayerAndSnapshotsUiTest {
         }
 
         composeRule.waitUntil(5_000L) {
-            composeRule.onAllNodesWithTag("camera_card_jogja-1").fetchSemanticsNodes().isNotEmpty() ||
-                composeRule.onAllNodesWithTag("chip_city_yogyakarta").fetchSemanticsNodes().isNotEmpty()
+            composeRule.onAllNodesWithTag("chip_city_yogyakarta").fetchSemanticsNodes().isNotEmpty()
         }
         composeRule.onNodeWithTag("chip_city_yogyakarta").performClick()
         composeRule.waitUntil(5_000L) {
-            composeRule.onAllNodesWithTag("camera_card_jogja-1").fetchSemanticsNodes().isNotEmpty()
+            composeRule.onAllNodesWithTag("camera_card_jogja-844").fetchSemanticsNodes().isNotEmpty() ||
+                composeRule.onAllNodesWithTag("camera_card_jogja-1").fetchSemanticsNodes().isNotEmpty()
         }
+        composeRule.onNodeWithTag("monitor_grid")
+            .performScrollToNode(hasTestTag("camera_card_jogja-1"))
         composeRule.onNodeWithTag("camera_card_jogja-1").performClick()
 
         composeRule.onNodeWithTag("player_layout_twopane").assertIsDisplayed()
@@ -126,7 +128,7 @@ class PlayerAndSnapshotsUiTest {
         assertTrue(harness.harvester.playerSuspended.value)
 
         // Tap second Yogyakarta camera in "CCTV Lainnya" panel -> switches active stream cleanly
-        composeRule.onNodeWithTag("player_playlist_panel")
+        composeRule.onNodeWithTag("player_playlist_list")
             .performScrollToNode(hasTestTag("playlist_item_jogja-2"))
         composeRule.onNodeWithTag("playlist_item_jogja-2").performClick()
         composeRule.onNodeWithTag("player_detail_name").assertTextContains("Jlagran", substring = true)
@@ -162,8 +164,11 @@ class PlayerAndSnapshotsUiTest {
         }
         composeRule.onNodeWithTag("chip_city_jakarta").performClick()
         composeRule.waitUntil(5_000L) {
-            composeRule.onAllNodesWithTag("camera_card_qa-mux-bbb").fetchSemanticsNodes().isNotEmpty()
+            composeRule.onAllNodesWithTag("camera_card_tol-6-tol-dalam-kota-k-23-150").fetchSemanticsNodes().isNotEmpty() ||
+                composeRule.onAllNodesWithTag("camera_card_qa-mux-bbb").fetchSemanticsNodes().isNotEmpty()
         }
+        composeRule.onNodeWithTag("monitor_grid")
+            .performScrollToNode(hasTestTag("camera_card_qa-mux-bbb"))
         composeRule.onNodeWithTag("camera_card_qa-mux-bbb").performClick()
 
         composeRule.onNodeWithTag("player_layout_stacked").assertIsDisplayed()

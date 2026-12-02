@@ -3,6 +3,9 @@ package com.pantau.cctv.feature.maproute
 import android.content.Context
 import androidx.compose.material3.windowsizeclass.ExperimentalMaterial3WindowSizeClassApi
 import androidx.compose.material3.windowsizeclass.WindowSizeClass
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.hasTestTag
@@ -12,6 +15,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
+import org.junit.Assert.assertTrue
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
@@ -147,10 +151,22 @@ class MapRouteAndNearbyUiTest {
             composeRule.onAllNodesWithTag("corridor_item_1_jogja-17").fetchSemanticsNodes().isNotEmpty()
         }
         composeRule.onNodeWithTag("corridor_list_header").assertTextContains("CCTV Sepanjang Rute", substring = true)
-        composeRule.onNodeWithTag("map_route_panel").performScrollToNode(hasTestTag("corridor_item_4_jogja-16"))
-        composeRule.onNodeWithTag("corridor_item_2_jogja-14").assertIsDisplayed()
-        composeRule.onNodeWithTag("corridor_item_3_jogja-6").assertIsDisplayed()
-        composeRule.onNodeWithTag("corridor_item_4_jogja-16").assertIsDisplayed()
+        val matcher14 = corridorMatcherFor("jogja-14")
+        val matcher6 = corridorMatcherFor("jogja-6")
+        val matcher16 = corridorMatcherFor("jogja-16")
+        composeRule.onNodeWithTag("map_route_panel").performScrollToNode(matcher14)
+        composeRule.onNode(matcher14).assertIsDisplayed()
+        val order14 = extractOrderIndex(matcher14)
+        composeRule.onNodeWithTag("map_route_panel").performScrollToNode(matcher6)
+        composeRule.onNode(matcher6).assertIsDisplayed()
+        val order6 = extractOrderIndex(matcher6)
+        composeRule.onNodeWithTag("map_route_panel").performScrollToNode(matcher16)
+        composeRule.onNode(matcher16).assertIsDisplayed()
+        val order16 = extractOrderIndex(matcher16)
+        assertTrue(
+            "Expected chronological route order jogja-17(1) < jogja-14($order14) < jogja-6($order6) < jogja-16($order16)",
+            1 < order14 && order14 < order6 && order6 < order16
+        )
 
         // Save route to SavedRouteDao
         composeRule.onNodeWithTag("map_route_panel").performScrollToNode(hasTestTag("btn_save_route"))
@@ -164,10 +180,25 @@ class MapRouteAndNearbyUiTest {
         composeRule.onNodeWithTag("corridor_item_1_jogja-17").performClick()
         composeRule.onNodeWithTag("player_screen").assertIsDisplayed()
         composeRule.onNodeWithTag("player_playlist_panel").assertIsDisplayed()
-        composeRule.onNodeWithTag("player_playlist_panel").performScrollToNode(hasTestTag("playlist_item_jogja-16"))
+        composeRule.onNodeWithTag("player_playlist_list").performScrollToNode(hasTestTag("playlist_item_jogja-14"))
         composeRule.onNodeWithTag("playlist_item_jogja-14").assertIsDisplayed()
+        composeRule.onNodeWithTag("player_playlist_list").performScrollToNode(hasTestTag("playlist_item_jogja-6"))
         composeRule.onNodeWithTag("playlist_item_jogja-6").assertIsDisplayed()
+        composeRule.onNodeWithTag("player_playlist_list").performScrollToNode(hasTestTag("playlist_item_jogja-16"))
         composeRule.onNodeWithTag("playlist_item_jogja-16").assertIsDisplayed()
+    }
+
+    private fun corridorMatcherFor(cameraId: String): SemanticsMatcher = SemanticsMatcher(
+        "corridor item ending with _$cameraId"
+    ) { node ->
+        val tag = node.config.getOrNull(SemanticsProperties.TestTag) ?: return@SemanticsMatcher false
+        tag.startsWith("corridor_item_") && tag.endsWith("_$cameraId")
+    }
+
+    private fun extractOrderIndex(matcher: SemanticsMatcher): Int {
+        val tag = composeRule.onNode(matcher).fetchSemanticsNode().config.getOrNull(SemanticsProperties.TestTag)
+            .orEmpty()
+        return tag.removePrefix("corridor_item_").substringBefore('_').toInt()
     }
 
     private fun createRoutingMockServer(): MockWebServer {

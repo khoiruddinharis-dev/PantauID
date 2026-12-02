@@ -5,12 +5,15 @@ import android.os.SystemClock
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextContains
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.pantau.cctv.MainActivity
 import com.pantau.cctv.PantauApplication
@@ -42,11 +45,20 @@ class LivePlayerRedmiPadTest {
             composeRule.onAllNodesWithTag("chip_city_jakarta").fetchSemanticsNodes().isNotEmpty()
         }
         composeRule.onNodeWithTag("chip_city_jakarta").performClick()
-        composeRule.waitUntil(5_000L) {
-            composeRule.onAllNodesWithTag("camera_card_qa-mux-bbb").fetchSemanticsNodes().isNotEmpty()
+        composeRule.onNodeWithTag("search_camera_input").performTextInput("Big Buck Bunny")
+        SystemClock.sleep(350L)
+        composeRule.waitUntil(10_000L) {
+            runCatching {
+                composeRule.onNodeWithTag("monitor_grid")
+                    .performScrollToNode(hasTestTag("camera_card_qa-mux-bbb"))
+                composeRule.onAllNodesWithTag("camera_card_qa-mux-bbb").fetchSemanticsNodes().isNotEmpty()
+            }.getOrDefault(false)
         }
         composeRule.onNodeWithTag("camera_card_qa-mux-bbb").performClick()
 
+        composeRule.waitUntil(8_000L) {
+            composeRule.onAllNodesWithTag("player_screen").fetchSemanticsNodes().isNotEmpty()
+        }
         composeRule.onNodeWithTag("player_screen").assertIsDisplayed()
         val container = (composeRule.activity.application as PantauApplication).appContainer
         assertTrue(container.playerController.currentActiveInstanceCount() <= 1)
@@ -97,7 +109,7 @@ class LivePlayerRedmiPadTest {
         composeRule.onNodeWithTag("snapshots_screen").assertIsDisplayed()
         composeRule.onNodeWithTag("snapshots_empty_card").assertDoesNotExist()
         assertTrue(
-            composeRule.onAllNodesWithText("Stream Uji Multi-Bitrate", substring = true)
+            composeRule.onAllNodesWithText("Big Buck Bunny", substring = true)
                 .fetchSemanticsNodes().isNotEmpty()
         )
     }
@@ -108,10 +120,19 @@ class LivePlayerRedmiPadTest {
             composeRule.onAllNodesWithTag("chip_city_jakarta").fetchSemanticsNodes().isNotEmpty()
         }
         composeRule.onNodeWithTag("chip_city_jakarta").performClick()
-        composeRule.waitUntil(5_000L) {
-            composeRule.onAllNodesWithTag("camera_card_qa-mux-bbb").fetchSemanticsNodes().isNotEmpty()
+        composeRule.onNodeWithTag("search_camera_input").performTextInput("Big Buck Bunny")
+        SystemClock.sleep(350L)
+        composeRule.waitUntil(10_000L) {
+            runCatching {
+                composeRule.onNodeWithTag("monitor_grid")
+                    .performScrollToNode(hasTestTag("camera_card_qa-mux-bbb"))
+                composeRule.onAllNodesWithTag("camera_card_qa-mux-bbb").fetchSemanticsNodes().isNotEmpty()
+            }.getOrDefault(false)
         }
         composeRule.onNodeWithTag("camera_card_qa-mux-bbb").performClick()
+        composeRule.waitUntil(8_000L) {
+            composeRule.onAllNodesWithTag("player_screen").fetchSemanticsNodes().isNotEmpty()
+        }
         composeRule.onNodeWithTag("player_screen").assertIsDisplayed()
 
         composeRule.activityRule.scenario.onActivity { activity ->

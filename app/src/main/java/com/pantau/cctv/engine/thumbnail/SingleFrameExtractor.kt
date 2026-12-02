@@ -11,6 +11,7 @@ import com.pantau.cctv.core.DispatcherProvider
 import com.pantau.cctv.data.remote.CameraHealthChecker
 import com.pantau.cctv.domain.model.Camera
 import com.pantau.cctv.domain.model.StreamProtocol
+import com.pantau.cctv.engine.player.MjpegFrameDecoder
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.FileOutputStream
@@ -45,7 +46,10 @@ class SingleFrameExtractor(
     ): AppResult<ThumbnailExtractionOutcome> = withContext(dispatcherProvider.io) {
         coroutineContext.ensureActive()
         val snapshotSource = camera.snapshotUrl?.takeIf { it.isNotBlank() }
-        return@withContext if (camera.protocol == StreamProtocol.SNAPSHOT || snapshotSource != null) {
+        return@withContext if (camera.protocol == StreamProtocol.SNAPSHOT ||
+            camera.protocol == StreamProtocol.MJPEG ||
+            snapshotSource != null
+        ) {
             extractSnapshot(camera, snapshotSource ?: camera.streamUrl, targetFile)
         } else {
             extractHlsKeyframe(camera, targetFile)
@@ -172,7 +176,13 @@ class SingleFrameExtractor(
                 if (!resp.isSuccessful) {
                     return AppResult.Failure(AppError.Network("HTTP ${resp.code}", resp.code))
                 }
-                val data = resp.body?.bytes() ?: ByteArray(0)
+                val body = resp.body ?: return AppResult.Failure(AppError.Parse("Empty image body"))
+                val ct = resp.header("Content-Type").orEmpty().lowercase()
+                val data = if (camera.protocol == StreamProtocol.MJPEG || ct.contains("multipart")) {
+                    body.byteStream().use { MjpegFrameDecoder.readSingleJpegFrame(it) } ?: ByteArray(0)
+                } else {
+                    body.bytes()
+                }
                 if (data.isEmpty()) AppResult.Failure(AppError.Parse("Empty image body"))
                 else AppResult.Success(data)
             }

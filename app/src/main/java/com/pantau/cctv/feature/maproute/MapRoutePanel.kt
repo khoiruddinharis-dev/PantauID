@@ -41,6 +41,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.pantau.cctv.core.location.DistanceFormatter
 import com.pantau.cctv.domain.model.Camera
+import com.pantau.cctv.domain.model.CameraCategory
+import com.pantau.cctv.ui.dashboard.CategorySegmentedRow
 
 @Composable
 internal fun MapRouteControlPanel(
@@ -55,6 +57,14 @@ internal fun MapRouteControlPanel(
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         item {
+            CategorySegmentedRow(
+                selectedCategory = state.selectedCategory,
+                allCount = state.allCameras.size,
+                streetCount = state.allCameras.count { it.category == CameraCategory.STREET },
+                tollCount = state.allCameras.count { it.category == CameraCategory.TOLL },
+                onSelectCategory = { onEvent(MapRouteEvent.SelectCategory(it)) }
+            )
+            Spacer(modifier = Modifier.height(6.dp))
             Text(
                 text = "Rute Cepat Kota",
                 style = MaterialTheme.typography.labelLarge,

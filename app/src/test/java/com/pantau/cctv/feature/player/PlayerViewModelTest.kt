@@ -137,7 +137,52 @@ class PlayerViewModelTest {
         }
     }
 
-    private fun createHarness(dispatcher: TestDispatcher): PlayerTestHarness {
+    @Test
+    fun snapshotAndMjpegCamerasUseStillViewerAndTollPlaylistSortsByKmAsc() = runTest {
+        val dispatcher = StandardTestDispatcher(testScheduler)
+        Dispatchers.setMain(dispatcher)
+        val extraCams = listOf(
+            sampleCam("slo-agas", "Agas Surakarta", "Surakarta", protocol = StreamProtocol.SNAPSHOT),
+            sampleCam("kdl-4", "Purin Kendal", "Kendal", protocol = StreamProtocol.MJPEG),
+            sampleCam("tol-jgw-34", "JAGORAWI KM 34+000", "Bogor", category = com.pantau.cctv.domain.model.CameraCategory.TOLL, tollRoadName = "Tol Jagorawi", kmMarker = 34.0),
+            sampleCam("tol-jgw-05", "JAGORAWI KM 05+000", "Jakarta", category = com.pantau.cctv.domain.model.CameraCategory.TOLL, tollRoadName = "Tol Jagorawi", kmMarker = 5.0),
+            sampleCam("tol-jgw-21", "JAGORAWI KM 21+000", "Bogor", category = com.pantau.cctv.domain.model.CameraCategory.TOLL, tollRoadName = "Tol Jagorawi", kmMarker = 21.0)
+        )
+        val harness = createHarness(dispatcher, extraCams = extraCams)
+
+        try {
+            runCurrent()
+            val snapCam = harness.cameras.first { it.id == "slo-agas" }
+            harness.viewModel.onEvent(PlayerEvent.OpenCamera(snapCam))
+            runCurrent()
+            assertTrue(harness.viewModel.uiState.value.isStillStreamMode)
+            assertTrue(harness.viewModel.uiState.value.isPlaying)
+            assertNull(harness.viewModel.uiState.value.error)
+            assertTrue(harness.viewModel.uiState.value.harvesterSuspended)
+
+            val mjpegCam = harness.cameras.first { it.id == "kdl-4" }
+            harness.viewModel.onEvent(PlayerEvent.SwitchCamera(mjpegCam))
+            runCurrent()
+            assertTrue(harness.viewModel.uiState.value.isStillStreamMode)
+            assertNull(harness.viewModel.uiState.value.error)
+
+            val tollMid = harness.cameras.first { it.id == "tol-jgw-21" }
+            harness.viewModel.onEvent(PlayerEvent.OpenCamera(tollMid))
+            runCurrent()
+            val jagorawiOrder = harness.viewModel.uiState.value.playlist
+                .filter { it.tollRoadName == "Tol Jagorawi" }
+                .map { it.id }
+            assertEquals(listOf("tol-jgw-05", "tol-jgw-21", "tol-jgw-34"), jagorawiOrder)
+        } finally {
+            harness.close()
+            Dispatchers.resetMain()
+        }
+    }
+
+    private fun createHarness(
+        dispatcher: TestDispatcher,
+        extraCams: List<Camera> = emptyList()
+    ): PlayerTestHarness {
         var fakeClock = 5_000_000L
         val logger = object : AppLogger {
             override fun info(tag: String, message: String) = Unit
@@ -149,7 +194,7 @@ class PlayerViewModelTest {
             sampleCam("jogja-1", "Simpang APMD", "Yogyakarta"),
             sampleCam("jogja-2", "Simpang Jlagran", "Yogyakarta"),
             sampleCam("bdg-1", "Alun-Alun", "Bandung")
-        )
+        ) + extraCams
         val repository = FakePlayerCameraRepository(cams)
         val harvester = StaggeredSequentialHarvester(
             diskCache = ThumbnailDiskCache(tempFolder.root, logger, clockMs = { fakeClock }),
@@ -224,19 +269,30 @@ class PlayerViewModelTest {
         override fun startSession(camera: Camera, playlist: List<Camera>, initialQuality: QualityTier) {
             startCount++
             harvester.suspendForPlayer()
+            val still = camera.protocol == StreamProtocol.SNAPSHOT || camera.protocol == StreamProtocol.MJPEG
             _state.value = PlayerEngineState(
                 activeCamera = camera,
                 playlist = playlist,
                 isSessionActive = true,
+                isStillStreamMode = still,
                 isPlaying = true,
-                qualitySnapshot = StreamQualitySnapshot(activeResolutionLabel = "1080p")
+                qualitySnapshot = StreamQualitySnapshot(activeResolutionLabel = if (still) "${camera.protocol.name} Live" else "1080p")
             )
         }
 
         override fun switchCamera(camera: Camera) {
             switchCount++
             harvester.suspendForPlayer()
-            _state.update { it.copy(activeCamera = camera, isSessionActive = true, isPlaying = true, error = null) }
+            val still = camera.protocol == StreamProtocol.SNAPSHOT || camera.protocol == StreamProtocol.MJPEG
+            _state.update {
+                it.copy(
+                    activeCamera = camera,
+                    isSessionActive = true,
+                    isStillStreamMode = still,
+                    isPlaying = true,
+                    error = null
+                )
+            }
         }
 
         override fun selectQuality(tier: QualityTier) {
@@ -311,14 +367,22 @@ class PlayerViewModelTest {
             AppResult.Success(HealthRefreshSummary(0, 0, 0))
     }
 
-    private fun sampleCam(id: String, name: String, city: String) = Camera(
+    private fun sampleCam(
+        id: String,
+        name: String,
+        city: String,
+        protocol: StreamProtocol = StreamProtocol.HLS,
+        category: com.pantau.cctv.domain.model.CameraCategory = com.pantau.cctv.domain.model.CameraCategory.STREET,
+        tollRoadName: String? = null,
+        kmMarker: Double? = null
+    ) = Camera(
         id = id,
         name = name,
         city = city,
         province = city,
         streamUrl = "https://example.org/$id.m3u8",
-        snapshotUrl = null,
-        protocol = StreamProtocol.HLS,
+        snapshotUrl = if (protocol == StreamProtocol.SNAPSHOT) "https://example.org/$id.jpg" else null,
+        protocol = protocol,
         latitude = -7.8,
         longitude = 110.36,
         refererHeader = null,
@@ -328,6 +392,9 @@ class PlayerViewModelTest {
         lastCheckedAt = null,
         lastWatchedAt = null,
         nativeResolution = "1280x720",
-        isCustom = false
+        isCustom = false,
+        category = category,
+        tollRoadName = tollRoadName,
+        kmMarker = kmMarker
     )
 }

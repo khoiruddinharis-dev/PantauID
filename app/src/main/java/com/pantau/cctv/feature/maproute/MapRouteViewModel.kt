@@ -48,7 +48,12 @@ class MapRouteViewModel(
                             corridorRadiusMeters = state.corridorRadiusMeters.toDouble()
                         )
                     } ?: state.corridorCameras
-                    state.copy(allCameras = cameras, corridorCameras = rematched)
+                    val visible = filterMapCamerasByCategory(cameras, state.selectedCategory)
+                    state.copy(
+                        allCameras = cameras,
+                        visibleMapCameras = visible,
+                        corridorCameras = rematched
+                    )
                 }
             }
         }
@@ -83,53 +88,47 @@ class MapRouteViewModel(
                 userOverrodeRadius = false
                 _uiState.update { it.copy(isVisible = false, searchSuggestions = emptyList()) }
             }
-            is MapRouteEvent.RunPresetRoute -> runPresetRoute(event.preset)
+            is MapRouteEvent.SelectCategory -> {
+                _uiState.update { state ->
+                    state.copy(
+                        selectedCategory = event.category,
+                        visibleMapCameras = filterMapCamerasByCategory(state.allCameras, event.category)
+                    )
+                }
+            }
+            is MapRouteEvent.RunPresetRoute -> {
+                _uiState.update {
+                    buildRouteEndpointsState(it, event.preset.origin, event.preset.originLabel, event.preset.destinationLabel, event.preset.destination)
+                }
+                fetchRouteAndMatch(event.preset.origin, event.preset.destination, event.preset.originLabel, event.preset.destinationLabel)
+            }
             is MapRouteEvent.OpenSavedRoute -> openSavedRoute(event.route)
-            is MapRouteEvent.DeleteSavedRoute -> deleteSavedRoute(event.routeId)
+            is MapRouteEvent.DeleteSavedRoute -> viewModelScope.launch(dispatcherProvider.io) {
+                when (val res = routingRepository.deleteSavedRoute(event.routeId)) {
+                    is AppResult.Success -> _uiState.update { it.copy(statusMessage = "Rute tersimpan dihapus") }
+                    is AppResult.Failure -> _uiState.update { it.copy(errorMessage = res.error.message) }
+                }
+            }
             MapRouteEvent.UseMyLocationAsOrigin -> resolveOriginFromDeviceLocation()
             is MapRouteEvent.SetOriginFromMap -> {
                 val label = "Titik Peta (${"%.4f".format(event.point.latitude)}, ${"%.4f".format(event.point.longitude)})"
-                _uiState.update {
-                    it.copy(
-                        originPoint = event.point,
-                        originLabel = label,
-                        statusMessage = "Titik asal diatur ke $label"
-                    )
-                }
+                _uiState.update { it.copy(originPoint = event.point, originLabel = label, statusMessage = "Titik asal diatur ke $label") }
             }
-            is MapRouteEvent.UpdateDestinationQuery -> {
-                _uiState.update { it.copy(destinationQuery = event.query, errorMessage = null) }
-            }
+            is MapRouteEvent.UpdateDestinationQuery -> _uiState.update { it.copy(destinationQuery = event.query, errorMessage = null) }
             MapRouteEvent.SearchDestination -> searchPlaces()
-            is MapRouteEvent.SelectDestinationPlace -> {
-                _uiState.update {
-                    it.copy(
-                        selectedDestination = event.place,
-                        destinationQuery = event.place.displayName,
-                        searchSuggestions = emptyList(),
-                        errorMessage = null
-                    )
-                }
+            is MapRouteEvent.SelectDestinationPlace -> _uiState.update {
+                it.copy(selectedDestination = event.place, destinationQuery = event.place.displayName, searchSuggestions = emptyList(), errorMessage = null)
             }
             is MapRouteEvent.SelectRadius -> updateRadius(event.radiusMeters)
             MapRouteEvent.CalculateRoute -> calculateSelectedRoute()
             MapRouteEvent.SaveCurrentRoute -> saveCurrentRoute()
-            MapRouteEvent.DismissStatusMessage -> {
-                _uiState.update { it.copy(statusMessage = null, errorMessage = null) }
-            }
+            MapRouteEvent.DismissStatusMessage -> _uiState.update { it.copy(statusMessage = null, errorMessage = null) }
         }
     }
 
     fun buildPlaylistIdsForSelection(selectedCamera: Camera): List<String> {
         val ordered = _uiState.value.corridorCameras.map { it.camera.id }
         return if (ordered.contains(selectedCamera.id)) ordered else listOf(selectedCamera.id) + ordered
-    }
-
-    private fun runPresetRoute(preset: PresetCorridorRoute) {
-        _uiState.update {
-            buildRouteEndpointsState(it, preset.origin, preset.originLabel, preset.destinationLabel, preset.destination)
-        }
-        fetchRouteAndMatch(preset.origin, preset.destination, preset.originLabel, preset.destinationLabel)
     }
 
     private fun resolveOriginFromDeviceLocation() {
@@ -213,15 +212,6 @@ class MapRouteViewModel(
             )
         }
         fetchRouteAndMatch(origin, destination, originName, destName)
-    }
-
-    private fun deleteSavedRoute(routeId: String) {
-        viewModelScope.launch(dispatcherProvider.io) {
-            when (val res = routingRepository.deleteSavedRoute(routeId)) {
-                is AppResult.Success -> _uiState.update { it.copy(statusMessage = "Rute tersimpan dihapus") }
-                is AppResult.Failure -> _uiState.update { it.copy(errorMessage = res.error.message) }
-            }
-        }
     }
 
     private fun calculateSelectedRoute() {

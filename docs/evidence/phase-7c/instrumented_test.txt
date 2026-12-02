@@ -1,0 +1,19 @@
+﻿
+com.pantau.cctv.data.local.PantauDatabaseMigrationTest:.
+com.pantau.cctv.data.local.PantauDatabaseTest:..
+com.pantau.cctv.engine.thumbnail.ThumbnailHarvesterStressTest:.
+com.pantau.cctv.feature.maproute.MapRouteAndNearbyUiTest:.
+com.pantau.cctv.feature.player.LivePlayerRedmiPadTest:..
+com.pantau.cctv.feature.player.PlayerAndSnapshotsUiTest:..
+com.pantau.cctv.feature.settings.SettingsAndSavedCommutesUiTest:.
+com.pantau.cctv.ui.dashboard.DashboardUiTest:..
+com.pantau.cctv.ui.dashboard.JabodetabekRegionUiTest:.
+com.pantau.cctv.ui.dashboard.JavaTollAndRegionalSearchUiTest:..
+com.pantau.cctv.ui.shell.AdaptiveBreakpointLayoutTest:..
+com.pantau.cctv.ui.shell.AdaptiveShellLaunchTest:..
+
+Time: 131,681
+
+OK (19 tests)
+
+

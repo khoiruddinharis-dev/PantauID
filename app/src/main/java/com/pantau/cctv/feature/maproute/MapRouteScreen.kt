@@ -29,6 +29,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.pantau.cctv.domain.model.Camera
+import com.pantau.cctv.ui.dashboard.DashboardFilterCategory
 
 /**
  * Adaptive open-source map & 200m corridor route explorer supporting Landscape Two-Pane
@@ -88,6 +89,13 @@ fun MapRouteScreen(
                 }
             }
 
+            val mapCameras = if (
+                state.selectedCategory == DashboardFilterCategory.ALL && state.visibleMapCameras.isEmpty()
+            ) {
+                state.allCameras
+            } else {
+                state.visibleMapCameras
+            }
             val isExpanded = widthSizeClass == WindowWidthSizeClass.Expanded
             if (isExpanded) {
                 Row(
@@ -98,7 +106,7 @@ fun MapRouteScreen(
                     horizontalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
                     MapLibreRouteCanvas(
-                        allCameras = state.allCameras,
+                        allCameras = mapCameras,
                         activeRoute = state.activeRoute,
                         corridorCameras = state.corridorCameras,
                         originPoint = state.originPoint,
@@ -135,7 +143,7 @@ fun MapRouteScreen(
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     MapLibreRouteCanvas(
-                        allCameras = state.allCameras,
+                        allCameras = mapCameras,
                         activeRoute = state.activeRoute,
                         corridorCameras = state.corridorCameras,
                         originPoint = state.originPoint,

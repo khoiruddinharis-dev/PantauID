@@ -38,6 +38,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.pantau.cctv.domain.model.Camera
+import com.pantau.cctv.domain.model.CameraCategory
 import com.pantau.cctv.engine.player.StreamQualitySnapshot
 import com.pantau.cctv.ui.theme.LocalPantauStatusColors
 
@@ -103,8 +104,14 @@ internal fun PlayerCameraDetailCard(
                         modifier = Modifier.testTag("player_detail_name")
                     )
                     Spacer(modifier = Modifier.height(4.dp))
+                    val regionLine = if (camera.category == CameraCategory.TOLL && !camera.tollRoadName.isNullOrBlank()) {
+                        val kmText = camera.formattedKmBadge()?.let { " · $it" }.orEmpty()
+                        "${camera.tollRoadName}$kmText · ${camera.city} · ${camera.protocol.name} · ${qualitySnapshot.activeResolutionLabel}"
+                    } else {
+                        "${camera.city}, ${camera.province} · ${camera.protocol.name} · ${qualitySnapshot.activeResolutionLabel}"
+                    }
                     Text(
-                        text = "${camera.city}, ${camera.province} · ${camera.protocol.name} · ${qualitySnapshot.activeResolutionLabel}",
+                        text = regionLine,
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.testTag("player_detail_quality_line")
@@ -171,6 +178,7 @@ internal fun OtherCamerasPanel(
             )
             Spacer(modifier = Modifier.height(8.dp))
             LazyColumn(
+                modifier = Modifier.testTag("player_playlist_list"),
                 contentPadding = PaddingValues(bottom = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
@@ -217,8 +225,20 @@ internal fun OtherCamerasPanel(
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
                                 )
+                                val playlistSubtitle = buildString {
+                                    if (cam.category == CameraCategory.TOLL) {
+                                        cam.formattedKmBadge()?.let {
+                                            append(it)
+                                            append(" · ")
+                                        }
+                                        append(cam.tollRoadName ?: cam.city)
+                                    } else {
+                                        append(cam.city)
+                                    }
+                                    append(if (isActive) " · Sedang Diputar" else " · ${cam.protocol.name}")
+                                }
                                 Text(
-                                    text = if (isActive) "${cam.city} · Sedang Diputar" else "${cam.city} · ${cam.protocol.name}",
+                                    text = playlistSubtitle,
                                     style = MaterialTheme.typography.bodySmall,
                                     color = if (isActive) {
                                         MaterialTheme.colorScheme.primary

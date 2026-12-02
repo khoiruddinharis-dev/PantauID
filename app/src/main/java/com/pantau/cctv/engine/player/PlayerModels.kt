@@ -71,6 +71,7 @@ data class PlayerEngineState(
     val activeCamera: Camera? = null,
     val playlist: List<Camera> = emptyList(),
     val isSessionActive: Boolean = false,
+    val isStillStreamMode: Boolean = false,
     val isPlaying: Boolean = false,
     val isBuffering: Boolean = false,
     val isMuted: Boolean = false,

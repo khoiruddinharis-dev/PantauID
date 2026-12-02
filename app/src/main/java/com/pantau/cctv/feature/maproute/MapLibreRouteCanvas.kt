@@ -1,11 +1,5 @@
 package com.pantau.cctv.feature.maproute
 
-import android.content.Context
-import android.graphics.Bitmap
-import android.graphics.Canvas
-import android.graphics.Color
-import android.graphics.Paint
-import android.graphics.Typeface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.remember
@@ -19,6 +13,14 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.pantau.cctv.core.geo.CorridorMatchedCamera
 import com.pantau.cctv.core.geo.GeoPoint
 import com.pantau.cctv.domain.model.Camera
+import com.pantau.cctv.domain.model.CameraCategory
+import com.pantau.cctv.feature.maproute.MapLibreStyleHelper.CAMERAS_LAYER_ID
+import com.pantau.cctv.feature.maproute.MapLibreStyleHelper.CAMERAS_SOURCE_ID
+import com.pantau.cctv.feature.maproute.MapLibreStyleHelper.CORRIDOR_LAYER_ID
+import com.pantau.cctv.feature.maproute.MapLibreStyleHelper.CORRIDOR_SOURCE_ID
+import com.pantau.cctv.feature.maproute.MapLibreStyleHelper.OSM_RASTER_STYLE_JSON
+import com.pantau.cctv.feature.maproute.MapLibreStyleHelper.ROUTE_LAYER_ID
+import com.pantau.cctv.feature.maproute.MapLibreStyleHelper.ROUTE_SOURCE_ID
 import org.maplibre.android.MapLibre
 import org.maplibre.android.camera.CameraPosition
 import org.maplibre.android.camera.CameraUpdateFactory
@@ -40,8 +42,8 @@ import org.maplibre.geojson.LineString
 import org.maplibre.geojson.Point
 
 /**
- * Pure UI AndroidView wrapper rendering OpenStreetMap raster tiles + vector route polyline
- * + numbered corridor pins via MapLibre without API tokens and with deterministic Lifecycle release.
+ * Pure UI AndroidView wrapper rendering OpenStreetMap raster tiles + GeoJsonSource vector camera points
+ * + route polyline + numbered corridor pins via MapLibre with deterministic Lifecycle release.
  */
 @Composable
 internal fun MapLibreRouteCanvas(
@@ -59,8 +61,7 @@ internal fun MapLibreRouteCanvas(
 
     val mapView = remember(context) {
         MapLibre.getInstance(context.applicationContext)
-        val options = MapLibreMapOptions.createFromAttributes(context)
-            .textureMode(true)
+        val options = MapLibreMapOptions.createFromAttributes(context).textureMode(true)
         MapView(context, options).apply {
             onCreate(null)
             getMapAsync { map ->
@@ -69,6 +70,7 @@ internal fun MapLibreRouteCanvas(
                     setupVectorLayers(style)
                     mapHolder.styleReady = true
                     renderOverlayData(map, style, allCameras, activeRoute, corridorCameras, originPoint)
+                    mapHolder.markRendered(allCameras, activeRoute, corridorCameras)
                 }
                 map.addOnMapClickListener { latLng ->
                     val screenPt = map.projection.toScreenLocation(latLng)
@@ -77,9 +79,7 @@ internal fun MapLibreRouteCanvas(
                     if (!cameraId.isNullOrBlank()) {
                         onCorridorMarkerClick(cameraId)
                         true
-                    } else {
-                        false
-                    }
+                    } else false
                 }
                 map.addOnMapLongClickListener { latLng ->
                     onMapLongClick(GeoPoint(latLng.latitude, latLng.longitude))
@@ -115,7 +115,10 @@ internal fun MapLibreRouteCanvas(
             val map = mapHolder.map
             val style = map?.style
             if (map != null && mapHolder.styleReady && style != null && style.isFullyLoaded) {
-                renderOverlayData(map, style, allCameras, activeRoute, corridorCameras, originPoint)
+                if (mapHolder.needsUpdate(allCameras, activeRoute, corridorCameras)) {
+                    renderOverlayData(map, style, allCameras, activeRoute, corridorCameras, originPoint)
+                    mapHolder.markRendered(allCameras, activeRoute, corridorCameras)
+                }
             }
         },
         modifier = modifier.testTag("maplibre_route_view")
@@ -125,9 +128,25 @@ internal fun MapLibreRouteCanvas(
 private class MapStateHolder {
     var map: MapLibreMap? = null
     var styleReady: Boolean = false
+    private var lastCameras: List<Camera>? = null
+    private var lastRoute: RoutePathResult? = null
+    private var lastCorridor: List<CorridorMatchedCamera>? = null
+
+    fun needsUpdate(cameras: List<Camera>, route: RoutePathResult?, corridor: List<CorridorMatchedCamera>): Boolean =
+        lastCameras !== cameras || lastRoute !== route || lastCorridor !== corridor
+
+    fun markRendered(cameras: List<Camera>, route: RoutePathResult?, corridor: List<CorridorMatchedCamera>) {
+        lastCameras = cameras
+        lastRoute = route
+        lastCorridor = corridor
+    }
+
     fun clear() {
         map = null
         styleReady = false
+        lastCameras = null
+        lastRoute = null
+        lastCorridor = null
     }
 }
 
@@ -136,7 +155,13 @@ private fun setupVectorLayers(style: Style) {
     style.addLayer(
         CircleLayer(CAMERAS_LAYER_ID, CAMERAS_SOURCE_ID).withProperties(
             PropertyFactory.circleRadius(5.5f),
-            PropertyFactory.circleColor("#64748B"),
+            PropertyFactory.circleColor(
+                Expression.switchCase(
+                    Expression.eq(Expression.get("isToll"), Expression.literal(true)),
+                    Expression.rgb(217, 119, 6),
+                    Expression.rgb(100, 116, 139)
+                )
+            ),
             PropertyFactory.circleStrokeWidth(1.5f),
             PropertyFactory.circleStrokeColor("#FFFFFF")
         )
@@ -170,16 +195,16 @@ private fun renderOverlayData(
     originPoint: GeoPoint
 ) {
     val camFeatures = allCameras.map { cam ->
-        Feature.fromGeometry(Point.fromLngLat(cam.longitude, cam.latitude))
+        Feature.fromGeometry(Point.fromLngLat(cam.longitude, cam.latitude)).apply {
+            addBooleanProperty("isToll", cam.category == CameraCategory.TOLL)
+        }
     }
-    style.getSourceAs<GeoJsonSource>(CAMERAS_SOURCE_ID)
-        ?.setGeoJson(FeatureCollection.fromFeatures(camFeatures))
+    style.getSourceAs<GeoJsonSource>(CAMERAS_SOURCE_ID)?.setGeoJson(FeatureCollection.fromFeatures(camFeatures))
 
     val routePoints = activeRoute?.points.orEmpty()
     if (routePoints.size >= 2) {
         val lineCoords = routePoints.map { Point.fromLngLat(it.longitude, it.latitude) }
-        val lineFeature = Feature.fromGeometry(LineString.fromLngLats(lineCoords))
-        style.getSourceAs<GeoJsonSource>(ROUTE_SOURCE_ID)?.setGeoJson(lineFeature)
+        style.getSourceAs<GeoJsonSource>(ROUTE_SOURCE_ID)?.setGeoJson(Feature.fromGeometry(LineString.fromLngLats(lineCoords)))
 
         val boundsBuilder = LatLngBounds.Builder()
         routePoints.forEach { boundsBuilder.include(LatLng(it.latitude, it.longitude)) }
@@ -190,14 +215,10 @@ private fun renderOverlayData(
             map.animateCamera(CameraUpdateFactory.newLatLngBounds(boundsBuilder.build(), 96))
         }
     } else {
-        style.getSourceAs<GeoJsonSource>(ROUTE_SOURCE_ID)
-            ?.setGeoJson(FeatureCollection.fromFeatures(emptyList()))
+        style.getSourceAs<GeoJsonSource>(ROUTE_SOURCE_ID)?.setGeoJson(FeatureCollection.fromFeatures(emptyList()))
         map.moveCamera(
             CameraUpdateFactory.newCameraPosition(
-                CameraPosition.Builder()
-                    .target(LatLng(originPoint.latitude, originPoint.longitude))
-                    .zoom(13.2)
-                    .build()
+                CameraPosition.Builder().target(LatLng(originPoint.latitude, originPoint.longitude)).zoom(13.2).build()
             )
         )
     }
@@ -205,69 +226,12 @@ private fun renderOverlayData(
     val corridorFeatures = corridorCameras.map { matched ->
         val iconId = "corridor-pin-${matched.orderIndex}"
         if (style.getImage(iconId) == null) {
-            style.addImage(iconId, createNumberedPinBitmap(matched.orderIndex))
+            style.addImage(iconId, MapLibreStyleHelper.createNumberedPinBitmap(matched.orderIndex))
         }
         Feature.fromGeometry(Point.fromLngLat(matched.camera.longitude, matched.camera.latitude)).apply {
             addStringProperty("icon", iconId)
             addStringProperty("cameraId", matched.camera.id)
         }
     }
-    style.getSourceAs<GeoJsonSource>(CORRIDOR_SOURCE_ID)
-        ?.setGeoJson(FeatureCollection.fromFeatures(corridorFeatures))
+    style.getSourceAs<GeoJsonSource>(CORRIDOR_SOURCE_ID)?.setGeoJson(FeatureCollection.fromFeatures(corridorFeatures))
 }
-
-private fun createNumberedPinBitmap(orderIndex: Int): Bitmap {
-    val size = 76
-    val bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
-    val canvas = Canvas(bmp)
-    val cx = size / 2f
-    val cy = size / 2f
-    val strokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.WHITE
-        style = Paint.Style.FILL
-    }
-    val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.rgb(22, 163, 74)
-        style = Paint.Style.FILL
-    }
-    val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.WHITE
-        textSize = 30f
-        textAlign = Paint.Align.CENTER
-        typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-    }
-    canvas.drawCircle(cx, cy, 34f, strokePaint)
-    canvas.drawCircle(cx, cy, 29f, fillPaint)
-    val baseline = cy - (textPaint.descent() + textPaint.ascent()) / 2f
-    canvas.drawText(orderIndex.toString(), cx, baseline, textPaint)
-    return bmp
-}
-
-private const val CAMERAS_SOURCE_ID = "pantau-all-cameras-src"
-private const val CAMERAS_LAYER_ID = "pantau-all-cameras-layer"
-private const val ROUTE_SOURCE_ID = "pantau-route-src"
-private const val ROUTE_LAYER_ID = "pantau-route-layer"
-private const val CORRIDOR_SOURCE_ID = "pantau-corridor-src"
-private const val CORRIDOR_LAYER_ID = "pantau-corridor-layer"
-
-private const val OSM_RASTER_STYLE_JSON = """
-{
-  "version": 8,
-  "sources": {
-    "osm-raster": {
-      "type": "raster",
-      "tiles": ["https://tile.openstreetmap.org/{z}/{x}/{y}.png"],
-      "tileSize": 256,
-      "maxzoom": 19,
-      "attribution": "© OpenStreetMap contributors"
-    }
-  },
-  "layers": [
-    {
-      "id": "osm-layer",
-      "type": "raster",
-      "source": "osm-raster"
-    }
-  ]
-}
-"""
