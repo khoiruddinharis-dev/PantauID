@@ -13,6 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.pantau.cctv.ui.dashboard.DashboardFilterCategory
+import com.pantau.cctv.ui.theme.PantauComponentDefaults
 
 /**
  * Horizontally scrollable category chips tailored for [MapRouteControlPanel] so "Jalan Tol Jawa"
@@ -41,9 +42,12 @@ internal fun MapCategoryFilterRow(
         )
         entries.forEach { (category, baseTitle, count) ->
             val labelText = if (count > 0) "$baseTitle ($count)" else baseTitle
+            val selected = selectedCategory == category
             FilterChip(
-                selected = selectedCategory == category,
+                selected = selected,
                 onClick = { onSelectCategory(category) },
+                colors = PantauComponentDefaults.filterChipColors(),
+                border = PantauComponentDefaults.filterChipBorder(selected),
                 label = { Text(labelText, maxLines = 1, softWrap = false) },
                 modifier = Modifier.testTag("chip_category_${category.tagSuffix}")
             )

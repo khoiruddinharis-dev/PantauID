@@ -42,6 +42,7 @@ import androidx.compose.ui.unit.dp
 import com.pantau.cctv.core.location.DistanceFormatter
 import com.pantau.cctv.domain.model.Camera
 import com.pantau.cctv.domain.model.CameraCategory
+import com.pantau.cctv.ui.theme.PantauComponentDefaults
 
 @Composable
 internal fun MapRouteControlPanel(
@@ -75,6 +76,8 @@ internal fun MapRouteControlPanel(
                     FilterChip(
                         selected = false,
                         onClick = { onEvent(MapRouteEvent.RunPresetRoute(preset)) },
+                        colors = PantauComponentDefaults.filterChipColors(),
+                        border = PantauComponentDefaults.filterChipBorder(selected = false),
                         label = { Text(preset.title) },
                         modifier = Modifier.testTag(preset.id)
                     )
@@ -132,9 +135,8 @@ internal fun MapRouteControlPanel(
                 },
                 singleLine = true,
                 shape = RoundedCornerShape(14.dp),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .testTag("map_destination_input")
+                colors = PantauComponentDefaults.outlinedTextFieldColors(),
+                modifier = Modifier.fillMaxWidth().testTag("map_destination_input")
             )
 
             if (state.searchSuggestions.isNotEmpty()) {
@@ -169,9 +171,12 @@ internal fun MapRouteControlPanel(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 listOf(100, 200, 500).forEach { radius ->
+                    val selected = state.corridorRadiusMeters == radius
                     FilterChip(
-                        selected = state.corridorRadiusMeters == radius,
+                        selected = selected,
                         onClick = { onEvent(MapRouteEvent.SelectRadius(radius)) },
+                        colors = PantauComponentDefaults.filterChipColors(),
+                        border = PantauComponentDefaults.filterChipBorder(selected),
                         label = { Text("${radius}m") },
                         modifier = Modifier.testTag("radius_chip_$radius")
                     )

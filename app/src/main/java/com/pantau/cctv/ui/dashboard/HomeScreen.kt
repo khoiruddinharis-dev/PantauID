@@ -28,6 +28,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.pantau.cctv.feature.maproute.SavedRouteCardRow
 import com.pantau.cctv.ui.theme.LocalPantauStatusColors
+import com.pantau.cctv.ui.theme.PantauComponentDefaults
 
 /**
  * Beranda tab summarizing online/offline metrics, favorites, watch history, and clickable regions.
@@ -69,6 +70,8 @@ fun HomeScreen(
                 FilterChip(
                     selected = state.isNearbyActive,
                     onClick = { onEvent(DashboardEvent.OnNearbyChipClicked) },
+                    colors = PantauComponentDefaults.filterChipColors(),
+                    border = PantauComponentDefaults.filterChipBorder(state.isNearbyActive),
                     leadingIcon = {
                         Icon(
                             imageVector = Icons.Rounded.LocationOn,

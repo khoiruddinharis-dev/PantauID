@@ -38,7 +38,7 @@ enum class AppThemeMode(val label: String) {
 
     companion object {
         fun fromStoredName(raw: String?): AppThemeMode {
-            return entries.firstOrNull { it.name == raw } ?: SYSTEM
+            return entries.firstOrNull { it.name == raw } ?: LIGHT
         }
     }
 }
@@ -50,7 +50,7 @@ data class AppSettings(
     val conserveOnMeteredNetwork: Boolean = true,
     val wifiOnlyThumbnails: Boolean = false,
     val defaultCorridorRadiusMeters: Int = 200,
-    val themeMode: AppThemeMode = AppThemeMode.SYSTEM,
+    val themeMode: AppThemeMode = AppThemeMode.LIGHT,
     val remoteCatalogUrl: String = "",
     val autoSyncCatalogEnabled: Boolean = remoteCatalogUrl.isNotBlank(),
     val lastCatalogSyncEpochMs: Long? = null,

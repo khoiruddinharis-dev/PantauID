@@ -32,7 +32,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -88,6 +87,7 @@ internal fun PlayerCameraDetailCard(
             shape = RoundedCornerShape(16.dp),
             color = MaterialTheme.colorScheme.surface,
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+            shadowElevation = 2.dp,
             modifier = Modifier.fillMaxWidth()
         ) {
             Row(
@@ -149,7 +149,7 @@ internal fun PlayerCameraDetailCard(
                     Icon(
                         imageVector = if (camera.isFavorite) Icons.Rounded.Star else Icons.Rounded.StarBorder,
                         contentDescription = "Favorit",
-                        tint = if (camera.isFavorite) Color(0xFFFACC15) else MaterialTheme.colorScheme.onSurfaceVariant
+                        tint = if (camera.isFavorite) statusColors.starGold else MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
@@ -168,6 +168,7 @@ internal fun OtherCamerasPanel(
         shape = RoundedCornerShape(16.dp),
         color = MaterialTheme.colorScheme.surface,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        shadowElevation = 2.dp,
         modifier = modifier.testTag("player_playlist_panel")
     ) {
         Column(modifier = Modifier.padding(12.dp)) {
@@ -187,15 +188,18 @@ internal fun OtherCamerasPanel(
                     Surface(
                         shape = RoundedCornerShape(12.dp),
                         color = if (isActive) {
-                            MaterialTheme.colorScheme.primaryContainer
+                            MaterialTheme.colorScheme.secondaryContainer
                         } else {
                             MaterialTheme.colorScheme.surfaceVariant
                         },
-                        border = if (isActive) {
-                            BorderStroke(1.dp, MaterialTheme.colorScheme.primary)
-                        } else {
-                            null
-                        },
+                        border = BorderStroke(
+                            width = if (isActive) 1.5.dp else 1.dp,
+                            color = if (isActive) {
+                                MaterialTheme.colorScheme.secondary
+                            } else {
+                                MaterialTheme.colorScheme.outlineVariant
+                            }
+                        ),
                         modifier = Modifier
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(12.dp))
@@ -241,7 +245,7 @@ internal fun OtherCamerasPanel(
                                     text = playlistSubtitle,
                                     style = MaterialTheme.typography.bodySmall,
                                     color = if (isActive) {
-                                        MaterialTheme.colorScheme.primary
+                                        MaterialTheme.colorScheme.onSecondaryContainer
                                     } else {
                                         MaterialTheme.colorScheme.onSurfaceVariant
                                     }

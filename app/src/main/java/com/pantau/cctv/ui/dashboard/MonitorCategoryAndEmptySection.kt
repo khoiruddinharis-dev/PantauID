@@ -35,6 +35,7 @@ import androidx.compose.ui.unit.dp
 import com.pantau.cctv.domain.model.SearchSuggestionChip
 import com.pantau.cctv.domain.model.SearchSuggestionTarget
 import com.pantau.cctv.domain.model.TollCorridorSummary
+import com.pantau.cctv.ui.theme.PantauComponentDefaults
 
 @Composable
 internal fun CategorySegmentedRow(
@@ -57,9 +58,12 @@ internal fun CategorySegmentedRow(
                 DashboardFilterCategory.TOLL -> tollCount
             }
             val labelText = if (count > 0) "${category.label} ($count)" else category.label
+            val isSelected = selectedCategory == category
             FilterChip(
-                selected = selectedCategory == category,
+                selected = isSelected,
                 onClick = { onSelectCategory(category) },
+                colors = PantauComponentDefaults.filterChipColors(),
+                border = PantauComponentDefaults.filterChipBorder(isSelected),
                 label = { Text(labelText) },
                 modifier = Modifier.testTag("chip_category_${category.tagSuffix}")
             )
@@ -80,9 +84,12 @@ internal fun TollCorridorChipsRow(
         verticalAlignment = Alignment.CenterVertically
     ) {
         item {
+            val allTollSelected = selectedTollRoad == null
             FilterChip(
-                selected = selectedTollRoad == null,
+                selected = allTollSelected,
                 onClick = { onSelectTollRoad(null) },
+                colors = PantauComponentDefaults.filterChipColors(),
+                border = PantauComponentDefaults.filterChipBorder(allTollSelected),
                 label = { Text("Semua Ruas ($totalTollCount)") },
                 modifier = Modifier.testTag("chip_toll_all")
             )
@@ -91,9 +98,12 @@ internal fun TollCorridorChipsRow(
             val slug = corridor.tollRoadName.lowercase()
                 .replace(Regex("[^a-z0-9]+"), "_")
                 .trim('_')
+            val corridorSelected = selectedTollRoad == corridor.tollRoadName
             FilterChip(
-                selected = selectedTollRoad == corridor.tollRoadName,
+                selected = corridorSelected,
                 onClick = { onSelectTollRoad(corridor.tollRoadName) },
+                colors = PantauComponentDefaults.filterChipColors(),
+                border = PantauComponentDefaults.filterChipBorder(corridorSelected),
                 label = { Text("${corridor.tollRoadName} (${corridor.totalCameras})") },
                 modifier = Modifier.testTag("chip_toll_$slug")
             )
@@ -120,6 +130,8 @@ internal fun SearchSuggestionsRow(
             FilterChip(
                 selected = false,
                 onClick = { onApplySuggestion(chip.target) },
+                colors = PantauComponentDefaults.filterChipColors(),
+                border = PantauComponentDefaults.filterChipBorder(selected = false),
                 label = { Text("$prefix ${chip.label}") },
                 modifier = Modifier.testTag("search_suggestion_chip")
             )

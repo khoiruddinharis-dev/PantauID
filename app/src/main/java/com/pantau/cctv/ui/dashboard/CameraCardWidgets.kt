@@ -59,7 +59,7 @@ internal fun MetaBadge(
     text: String,
     modifier: Modifier = Modifier,
     containerColor: Color = MaterialTheme.colorScheme.surfaceVariant,
-    contentColor: Color = MaterialTheme.colorScheme.primary
+    contentColor: Color = MaterialTheme.colorScheme.onPrimaryContainer
 ) {
     Surface(
         shape = RoundedCornerShape(6.dp),

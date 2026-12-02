@@ -126,7 +126,9 @@ class SettingsAndSavedCommutesTest {
             harness.mapRouteVm.onEvent(MapRouteEvent.OpenScreen)
             assertEquals(500, harness.mapRouteVm.uiState.value.corridorRadiusMeters)
 
-            // Theme preference persists
+            // Theme defaults to LIGHT (Crisp White & Cyan) and persists changes
+            assertEquals(AppThemeMode.LIGHT, AppThemeMode.fromStoredName(null))
+            assertEquals(AppThemeMode.LIGHT, harness.settingsVm.uiState.value.settings.themeMode)
             harness.settingsVm.onEvent(SettingsEvent.SelectThemeMode(AppThemeMode.DARK))
             runCurrent()
             assertEquals(AppThemeMode.DARK, harness.settingsVm.uiState.value.settings.themeMode)

@@ -29,6 +29,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.pantau.cctv.domain.model.CameraCategory
 import com.pantau.cctv.domain.model.JavaTollCorridorCatalog
+import com.pantau.cctv.ui.theme.PantauComponentDefaults
 
 /**
  * Daftar tab showing collapsible directories grouped by city or Java toll corridor.
@@ -119,12 +120,15 @@ fun DirectoryListScreen(
                     },
                     singleLine = true,
                     shape = RoundedCornerShape(14.dp),
+                    colors = PantauComponentDefaults.outlinedTextFieldColors(),
                     modifier = Modifier.weight(1f, fill = true)
                 )
 
                 FilterChip(
                     selected = state.hideOffline,
                     onClick = { onEvent(DashboardEvent.ToggleHideOffline) },
+                    colors = PantauComponentDefaults.filterChipColors(),
+                    border = PantauComponentDefaults.filterChipBorder(state.hideOffline),
                     leadingIcon = {
                         Icon(
                             imageVector = Icons.Rounded.VisibilityOff,

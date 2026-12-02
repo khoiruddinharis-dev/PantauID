@@ -75,8 +75,8 @@ fun PantauTopBar(
         Surface(
             shape = CircleShape,
             color = MaterialTheme.colorScheme.surface,
-            tonalElevation = 2.dp,
-            shadowElevation = 4.dp,
+            tonalElevation = 0.dp,
+            shadowElevation = 3.dp,
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
             modifier = Modifier.testTag("top_bar_capsule")
         ) {

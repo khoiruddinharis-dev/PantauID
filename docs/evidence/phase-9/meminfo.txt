@@ -1,0 +1,74 @@
+﻿Applications Memory Usage (in Kilobytes):
+Uptime: 40688691 Realtime: 73721221
+
+** MEMINFO in pid 10266 [com.pantau.cctv] **
+                   Pss  Private  Private  SwapPss      Rss     Heap     Heap     Heap
+                 Total    Dirty    Clean    Dirty    Total     Size    Alloc     Free
+                ------   ------   ------   ------   ------   ------   ------   ------
+  Native Heap    17050    16876      104      171    18168    33112    24459     4779
+  Dalvik Heap    37210    36996      104      208    38124    22983    11492    11491
+ Dalvik Other    13588     7324        0       37    19884                           
+        Stack     3108     3108        0        0     3116                           
+       Ashmem       50        0        0        0     1608                           
+    Other dev       47       16       12        0      612                           
+     .so mmap    26927      448    20424       42    66612                           
+    .jar mmap     9574        0     4592        0    57220                           
+    .apk mmap      733        0      244        0     2188                           
+    .ttf mmap      798        0      568        0     1104                           
+    .dex mmap    76194    76168        4        0    77044                           
+    .oat mmap       57        0        0        0     2392                           
+    .art mmap    10876     8336     1588      134    19168                           
+   Other mmap     3703       68      152        0     8260                           
+   EGL mtrack    42666    42666        0        0    42666                           
+    GL mtrack     4468     4468        0        0     4468                           
+      Unknown     7153     6944      164        8     7660                           
+        TOTAL   254802   203418    27956      600   370294    56095    35951    16270
+ 
+ App Summary
+                       Pss(KB)                        Rss(KB)
+                        ------                         ------
+           Java Heap:    46920                          57292
+         Native Heap:    16876                          18168
+                Code:   102648                         219288
+               Stack:     3108                           3116
+            Graphics:    47134                          47134
+       Private Other:    14688
+              System:    23428
+             Unknown:                                   25296
+ 
+           TOTAL PSS:   254802            TOTAL RSS:   370294       TOTAL SWAP PSS:      600
+ 
+ Objects
+               Views:        7         ViewRootImpl:        1
+         AppContexts:        6           Activities:        1
+              Assets:       53        AssetManagers:        0
+       Local Binders:       25        Proxy Binders:       87
+       Parcel memory:       11         Parcel count:       45
+    Death Recipients:        1             WebViews:        0
+ 
+ Native Allocations
+                         Count                       Total(kB)
+                        ------                         ------
+    Other (malloced):      747                             69
+ Other (nonmalloced):      114                             89
+   Bitmap (malloced):       96                           3223
+ 
+ SQL
+         MEMORY_USED:     3706
+  PAGECACHE_OVERFLOW:     3175          MALLOC_SIZE:       46
+ 
+ DATABASES
+      pgsz     dbsz   Lookaside(b) cache hits cache misses cache size  Dbname
+PER CONNECTION STATS
+         4      964             50     3    48     5  /data/user/0/com.pantau.cctv/databases/pantau_cctv.db
+         4        8                    0     0     0    (attached) temp
+         4      964             67     3    21     3  /data/user/0/com.pantau.cctv/databases/pantau_cctv.db (2)
+         4      964             89     8    27     6  /data/user/0/com.pantau.cctv/databases/pantau_cctv.db (1)
+         4      964            104    12    20     5  /data/user/0/com.pantau.cctv/databases/pantau_cctv.db (3)
+         4      104            112    19    60    12  /data/user/0/com.pantau.cctv/no_backup/androidx.work.workdb
+         4        8                    0     0     0    (attached) temp
+         4      104             56     7    24     6  /data/user/0/com.pantau.cctv/no_backup/androidx.work.workdb (1)
+POOL STATS
+     cache hits  cache misses    cache size  Dbname
+             19           109           128  /data/user/0/com.pantau.cctv/databases/pantau_cctv.db
+             26            88           114  /data/user/0/com.pantau.cctv/no_backup/androidx.work.workdb

@@ -28,7 +28,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -49,6 +48,7 @@ internal fun CollapsibleDirectoryGroupHeader(
     Surface(
         shape = RoundedCornerShape(12.dp),
         color = MaterialTheme.colorScheme.surfaceVariant,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
         modifier = Modifier
             .fillMaxWidth()
             .padding(top = 6.dp)
@@ -66,7 +66,7 @@ internal fun CollapsibleDirectoryGroupHeader(
                     text = groupTitle,
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.primary,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -158,8 +158,8 @@ internal fun DirectoryCameraRow(
             if (kmBadge != null) {
                 MetaBadge(
                     text = kmBadge,
-                    containerColor = Color(0xFFFEF3C7),
-                    contentColor = Color(0xFFB45309)
+                    containerColor = statusColors.tollBadgeContainer,
+                    contentColor = statusColors.tollBadgeContent
                 )
                 Spacer(modifier = Modifier.width(4.dp))
             }
@@ -167,7 +167,7 @@ internal fun DirectoryCameraRow(
                 Icon(
                     imageVector = if (camera.isFavorite) Icons.Rounded.Star else Icons.Rounded.StarBorder,
                     contentDescription = "Favorit ${camera.name}",
-                    tint = if (camera.isFavorite) Color(0xFFFACC15) else MaterialTheme.colorScheme.onSurfaceVariant
+                    tint = if (camera.isFavorite) statusColors.starGold else MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         }

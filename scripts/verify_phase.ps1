@@ -479,6 +479,43 @@ try {
         Write-Host "Captured Settings Phase 8 Portrait -> $p8PortPath ($($p8PortMeta.Width)x$($p8PortMeta.Height))"
     }
 
+    if ($PhaseName -eq "phase-9") {
+        Write-Host "Capturing Phase 9 Light White & Cyan UI Polish screenshots..."
+        Copy-Item -Path $portraitPath -Destination (Join-Path $EvidenceDir "polish_pantau_portrait.png") -Force
+        Copy-Item -Path $landscapePath -Destination (Join-Path $EvidenceDir "polish_pantau_landscape.png") -Force
+
+        Invoke-Adb -AdbPath $Adb -Serial $TargetSerial -Arguments @("shell", "wm", "user-rotation", "lock", "1") | Out-Null
+        Invoke-Adb -AdbPath $Adb -Serial $TargetSerial -Arguments @("shell", "am", "start", "-W", "-n", "$PackageName/.MainActivity", "--es", "initial_tab", "home") | Out-Null
+        Start-Sleep -Seconds 3
+        $p9HomePath = Join-Path $EvidenceDir "polish_home_landscape.png"
+        $p9HomeMeta = Invoke-AdbScreencap -AdbPath $Adb -Serial $TargetSerial -OutputPath $p9HomePath
+        Write-Host "Captured Home Light Polish -> $p9HomePath ($($p9HomeMeta.Width)x$($p9HomeMeta.Height))"
+
+        Invoke-Adb -AdbPath $Adb -Serial $TargetSerial -Arguments @("shell", "am", "force-stop", $PackageName) | Out-Null
+        Start-Sleep -Milliseconds 400
+        Invoke-Adb -AdbPath $Adb -Serial $TargetSerial -Arguments @("shell", "am", "start", "-W", "-n", "$PackageName/.MainActivity", "--es", "initial_screen", "map_route", "--es", "initial_city", "kota_tangerang", "--es", "initial_map_camera_id", "tol-tangerang-merak-cikupa-entrance") | Out-Null
+        Start-Sleep -Seconds 7
+        $p9MapPath = Join-Path $EvidenceDir "polish_map_preview_landscape.png"
+        $p9MapMeta = Invoke-AdbScreencap -AdbPath $Adb -Serial $TargetSerial -OutputPath $p9MapPath
+        Write-Host "Captured Map Preview Light Polish -> $p9MapPath ($($p9MapMeta.Width)x$($p9MapMeta.Height))"
+
+        Invoke-Adb -AdbPath $Adb -Serial $TargetSerial -Arguments @("shell", "am", "force-stop", $PackageName) | Out-Null
+        Start-Sleep -Milliseconds 400
+        Invoke-Adb -AdbPath $Adb -Serial $TargetSerial -Arguments @("shell", "am", "start", "-W", "-n", "$PackageName/.MainActivity", "--es", "initial_camera_id", "first_toll") | Out-Null
+        Start-Sleep -Seconds 6
+        $p9PlayerPath = Join-Path $EvidenceDir "polish_player_twopane_landscape.png"
+        $p9PlayerMeta = Invoke-AdbScreencap -AdbPath $Adb -Serial $TargetSerial -OutputPath $p9PlayerPath
+        Write-Host "Captured Player Two-Pane Light Polish -> $p9PlayerPath ($($p9PlayerMeta.Width)x$($p9PlayerMeta.Height))"
+
+        Invoke-Adb -AdbPath $Adb -Serial $TargetSerial -Arguments @("shell", "am", "force-stop", $PackageName) | Out-Null
+        Start-Sleep -Milliseconds 400
+        Invoke-Adb -AdbPath $Adb -Serial $TargetSerial -Arguments @("shell", "am", "start", "-W", "-n", "$PackageName/.MainActivity", "--es", "initial_tab", "more") | Out-Null
+        Start-Sleep -Seconds 3
+        $p9SettingsPath = Join-Path $EvidenceDir "polish_settings_landscape.png"
+        $p9SettingsMeta = Invoke-AdbScreencap -AdbPath $Adb -Serial $TargetSerial -OutputPath $p9SettingsPath
+        Write-Host "Captured Settings Light Polish -> $p9SettingsPath ($($p9SettingsMeta.Width)x$($p9SettingsMeta.Height))"
+    }
+
     # Restore orientation settings cleanly
     Invoke-Adb -AdbPath $Adb -Serial $TargetSerial -Arguments @("shell", "wm", "user-rotation", "free") | Out-Null
 

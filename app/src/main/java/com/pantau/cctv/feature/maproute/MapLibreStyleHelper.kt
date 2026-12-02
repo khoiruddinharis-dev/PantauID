@@ -57,7 +57,7 @@ internal object MapLibreStyleHelper {
             style = Paint.Style.FILL
         }
         val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.rgb(22, 163, 74)
+            color = Color.rgb(16, 185, 129)
             style = Paint.Style.FILL
         }
         val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {

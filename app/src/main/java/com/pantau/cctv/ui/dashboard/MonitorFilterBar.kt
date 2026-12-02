@@ -32,6 +32,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.pantau.cctv.core.power.PowerPauseReason
 import com.pantau.cctv.ui.theme.LocalPantauStatusColors
+import com.pantau.cctv.ui.theme.PantauComponentDefaults
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -112,6 +113,8 @@ internal fun FilterAndSearchBar(
                     FilterChip(
                         selected = state.isNearbyActive,
                         onClick = { onEvent(DashboardEvent.OnNearbyChipClicked) },
+                        colors = PantauComponentDefaults.filterChipColors(),
+                        border = PantauComponentDefaults.filterChipBorder(state.isNearbyActive),
                         leadingIcon = {
                             Icon(
                                 imageVector = Icons.Rounded.LocationOn,
@@ -124,17 +127,23 @@ internal fun FilterAndSearchBar(
                     )
                 }
                 item {
+                    val allSelected = !state.isNearbyActive && state.selectedCity == null
                     FilterChip(
-                        selected = !state.isNearbyActive && state.selectedCity == null,
+                        selected = allSelected,
                         onClick = { onEvent(DashboardEvent.SelectCity(null)) },
+                        colors = PantauComponentDefaults.filterChipColors(),
+                        border = PantauComponentDefaults.filterChipBorder(allSelected),
                         label = { Text("Semua (${state.allCamerasCount})") },
                         modifier = Modifier.testTag("chip_city_all")
                     )
                 }
                 items(state.filterBarRegions, key = { "${it.city}-${it.province}" }) { region ->
+                    val regionSelected = !state.isNearbyActive && state.selectedCity == region.city
                     FilterChip(
-                        selected = !state.isNearbyActive && state.selectedCity == region.city,
+                        selected = regionSelected,
                         onClick = { onEvent(DashboardEvent.SelectCity(region.city)) },
+                        colors = PantauComponentDefaults.filterChipColors(),
+                        border = PantauComponentDefaults.filterChipBorder(regionSelected),
                         label = { Text("${region.city} (${region.totalCameras})") },
                         modifier = Modifier.testTag("chip_city_${region.city.lowercase()}")
                     )
@@ -161,6 +170,7 @@ internal fun FilterAndSearchBar(
                 },
                 singleLine = true,
                 shape = RoundedCornerShape(14.dp),
+                colors = PantauComponentDefaults.outlinedTextFieldColors(),
                 modifier = Modifier
                     .weight(1f, fill = true)
                     .testTag("search_camera_input")
@@ -169,6 +179,8 @@ internal fun FilterAndSearchBar(
             FilterChip(
                 selected = state.hideOffline,
                 onClick = { onEvent(DashboardEvent.ToggleHideOffline) },
+                colors = PantauComponentDefaults.filterChipColors(),
+                border = PantauComponentDefaults.filterChipBorder(state.hideOffline),
                 leadingIcon = {
                     Icon(
                         imageVector = Icons.Rounded.VisibilityOff,

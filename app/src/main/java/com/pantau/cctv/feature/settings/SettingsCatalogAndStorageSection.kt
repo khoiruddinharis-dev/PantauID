@@ -31,6 +31,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.pantau.cctv.domain.settings.AppThemeMode
+import com.pantau.cctv.ui.theme.PantauComponentDefaults
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -51,6 +52,7 @@ internal fun CatalogManagementCard(
             placeholder = { Text("https://raw.githubusercontent.com/.../pantauid_catalog_v2.json") },
             singleLine = true,
             shape = RoundedCornerShape(12.dp),
+            colors = PantauComponentDefaults.outlinedTextFieldColors(),
             modifier = Modifier
                 .fillMaxWidth()
                 .testTag("settings_remote_catalog_input")
@@ -131,9 +133,12 @@ internal fun AppearanceStorageCard(
         )
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             AppThemeMode.entries.forEach { mode ->
+                val selected = state.settings.themeMode == mode
                 FilterChip(
-                    selected = state.settings.themeMode == mode,
+                    selected = selected,
                     onClick = { onEvent(SettingsEvent.SelectThemeMode(mode)) },
+                    colors = PantauComponentDefaults.filterChipColors(),
+                    border = PantauComponentDefaults.filterChipBorder(selected),
                     label = { Text(mode.label) },
                     modifier = Modifier.testTag("settings_theme_${mode.name}")
                 )

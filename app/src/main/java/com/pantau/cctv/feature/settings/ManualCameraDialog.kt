@@ -32,6 +32,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.pantau.cctv.domain.model.StreamProtocol
+import com.pantau.cctv.ui.theme.PantauComponentDefaults
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -42,6 +43,7 @@ internal fun ManualCameraDialog(
     val form = state.manualForm
     AlertDialog(
         onDismissRequest = { onEvent(SettingsEvent.DismissManualCameraDialog) },
+        containerColor = MaterialTheme.colorScheme.surface,
         modifier = Modifier.testTag("dialog_manual_camera"),
         title = { Text("Tambah Kamera Publik Manual") },
         text = {
@@ -92,9 +94,12 @@ internal fun ManualCameraDialog(
                 Text("Protokol", style = MaterialTheme.typography.labelMedium)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     StreamProtocol.entries.forEach { proto ->
+                        val selected = form.protocol == proto
                         FilterChip(
-                            selected = form.protocol == proto,
+                            selected = selected,
                             onClick = { onEvent(SettingsEvent.UpdateManualForm(form.copy(protocol = proto))) },
+                            colors = PantauComponentDefaults.filterChipColors(),
+                            border = PantauComponentDefaults.filterChipBorder(selected),
                             label = { Text(proto.name) }
                         )
                     }

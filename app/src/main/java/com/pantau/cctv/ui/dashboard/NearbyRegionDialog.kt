@@ -59,6 +59,7 @@ fun NearbyRegionChooserDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
+        containerColor = MaterialTheme.colorScheme.surface,
         modifier = Modifier.testTag("dialog_nearby_chooser"),
         title = { Text("Kamera Sekitar Saya") },
         text = {

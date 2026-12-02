@@ -128,6 +128,7 @@ internal fun DensityControlPill(
             shape = CircleShape,
             color = MaterialTheme.colorScheme.surface,
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+            shadowElevation = 2.dp,
             modifier = Modifier.testTag("density_pill_group")
         ) {
             Row(

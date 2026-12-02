@@ -34,6 +34,7 @@ internal fun QualitySelectionDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
+        containerColor = MaterialTheme.colorScheme.surface,
         modifier = Modifier.testTag("dialog_quality_selector"),
         title = { Text("Kualitas Video") },
         text = {

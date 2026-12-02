@@ -55,6 +55,7 @@ fun HealthStatusSheet(
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
+        containerColor = MaterialTheme.colorScheme.surface,
         modifier = Modifier.testTag("sheet_health_status")
     ) {
         Column(
@@ -197,6 +198,7 @@ fun HookInfoDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
+        containerColor = MaterialTheme.colorScheme.surface,
         title = { Text(text = title) },
         text = { Text(text = message) },
         confirmButton = {

@@ -45,6 +45,7 @@ fun WatchHistorySheet(
 ) {
     ModalBottomSheet(
         onDismissRequest = onDismiss,
+        containerColor = MaterialTheme.colorScheme.surface,
         modifier = Modifier.testTag("sheet_watch_history")
     ) {
         Column(

@@ -77,9 +77,9 @@ internal object MapLibreOverlayRenderer {
         style.addSource(GeoJsonSource(ROUTE_SOURCE_ID))
         style.addLayer(
             LineLayer(ROUTE_LAYER_ID, ROUTE_SOURCE_ID).withProperties(
-                PropertyFactory.lineColor("#2563EB"),
+                PropertyFactory.lineColor("#0891B2"),
                 PropertyFactory.lineWidth(5.5f),
-                PropertyFactory.lineOpacity(0.92f)
+                PropertyFactory.lineOpacity(0.94f)
             )
         )
 

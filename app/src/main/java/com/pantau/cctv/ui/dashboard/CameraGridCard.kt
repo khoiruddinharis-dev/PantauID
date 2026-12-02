@@ -76,7 +76,8 @@ fun CameraGridCard(
         shape = RoundedCornerShape(16.dp),
         color = MaterialTheme.colorScheme.surface,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-        tonalElevation = 1.dp,
+        tonalElevation = 0.dp,
+        shadowElevation = 2.dp,
         modifier = modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(16.dp))
@@ -160,7 +161,7 @@ fun CameraGridCard(
                         Icon(
                             imageVector = if (camera.isFavorite) Icons.Rounded.Star else Icons.Rounded.StarBorder,
                             contentDescription = "Favorit ${camera.name}",
-                            tint = if (camera.isFavorite) Color(0xFFFACC15) else Color.White,
+                            tint = if (camera.isFavorite) statusColors.starGold else Color.White,
                             modifier = Modifier.size(18.dp)
                         )
                     }
@@ -197,7 +198,7 @@ fun CameraGridCard(
                 if (kmBadge != null) {
                     Surface(
                         shape = RoundedCornerShape(8.dp),
-                        color = Color(0xFFD97706).copy(alpha = 0.92f),
+                        color = statusColors.tollAccent.copy(alpha = 0.94f),
                         modifier = Modifier
                             .align(Alignment.BottomEnd)
                             .padding(8.dp)
@@ -253,8 +254,8 @@ fun CameraGridCard(
                         if (camera.category == CameraCategory.TOLL) {
                             MetaBadge(
                                 text = "TOL",
-                                containerColor = Color(0xFFFEF3C7),
-                                contentColor = Color(0xFFB45309)
+                                containerColor = statusColors.tollBadgeContainer,
+                                contentColor = statusColors.tollBadgeContent
                             )
                         }
                         MetaBadge(text = camera.protocol.name)

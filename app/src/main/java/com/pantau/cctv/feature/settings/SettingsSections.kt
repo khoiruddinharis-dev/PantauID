@@ -31,6 +31,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.pantau.cctv.domain.settings.DefaultVideoQuality
 import com.pantau.cctv.domain.settings.ThumbnailIntervalOption
+import com.pantau.cctv.ui.theme.PantauComponentDefaults
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -49,9 +50,12 @@ internal fun MonitoringPowerSettingsCard(
             verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             ThumbnailIntervalOption.entries.forEach { option ->
+                val selected = state.settings.thumbnailInterval == option
                 FilterChip(
-                    selected = state.settings.thumbnailInterval == option,
+                    selected = selected,
                     onClick = { onEvent(SettingsEvent.SelectThumbnailInterval(option)) },
+                    colors = PantauComponentDefaults.filterChipColors(),
+                    border = PantauComponentDefaults.filterChipBorder(selected),
                     label = { Text(option.label) },
                     modifier = Modifier.testTag("settings_interval_${option.minutes}")
                 )
@@ -98,9 +102,12 @@ internal fun PlayerAndCorridorSettingsCard(
             verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             DefaultVideoQuality.entries.forEach { quality ->
+                val selected = state.settings.defaultQuality == quality
                 FilterChip(
-                    selected = state.settings.defaultQuality == quality,
+                    selected = selected,
                     onClick = { onEvent(SettingsEvent.SelectDefaultQuality(quality)) },
+                    colors = PantauComponentDefaults.filterChipColors(),
+                    border = PantauComponentDefaults.filterChipBorder(selected),
                     label = { Text(quality.label) },
                     modifier = Modifier.testTag("settings_quality_${quality.name}")
                 )
@@ -117,9 +124,12 @@ internal fun PlayerAndCorridorSettingsCard(
         }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf(100, 200, 500).forEach { radius ->
+                val selected = state.settings.defaultCorridorRadiusMeters == radius
                 FilterChip(
-                    selected = state.settings.defaultCorridorRadiusMeters == radius,
+                    selected = selected,
                     onClick = { onEvent(SettingsEvent.SelectDefaultCorridorRadius(radius)) },
+                    colors = PantauComponentDefaults.filterChipColors(),
+                    border = PantauComponentDefaults.filterChipBorder(selected),
                     label = { Text("${radius}m") },
                     modifier = Modifier.testTag("settings_radius_$radius")
                 )
@@ -138,6 +148,7 @@ internal fun SettingsGroupCard(
         shape = RoundedCornerShape(16.dp),
         color = MaterialTheme.colorScheme.surface,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        shadowElevation = 1.dp,
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(
@@ -176,6 +187,7 @@ internal fun SwitchSettingRow(
         Switch(
             checked = checked,
             onCheckedChange = onCheckedChange,
+            colors = PantauComponentDefaults.switchColors(),
             modifier = Modifier.testTag(tag)
         )
     }

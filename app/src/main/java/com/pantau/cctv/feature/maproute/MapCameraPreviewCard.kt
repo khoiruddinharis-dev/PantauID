@@ -1,5 +1,6 @@
 package com.pantau.cctv.feature.maproute
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -42,6 +43,7 @@ import androidx.compose.ui.unit.dp
 import com.pantau.cctv.domain.model.CameraCategory
 import com.pantau.cctv.feature.player.PlayerSurfaceBox
 import com.pantau.cctv.feature.player.PlayerSurfaceHost
+import com.pantau.cctv.ui.theme.LocalPantauStatusColors
 
 /**
  * Floating inline live preview card rendered directly inside [MapRouteScreen] when a map pin is tapped.
@@ -59,11 +61,13 @@ internal fun MapCameraPreviewCard(
     modifier: Modifier = Modifier
 ) {
     val cam = preview.activeCamera
+    val statusColors = LocalPantauStatusColors.current
     Surface(
         shape = RoundedCornerShape(16.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        tonalElevation = 6.dp,
-        shadowElevation = 8.dp,
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        tonalElevation = 0.dp,
+        shadowElevation = 10.dp,
         modifier = modifier.testTag("map_camera_preview_card")
     ) {
         Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -132,9 +136,9 @@ internal fun MapCameraPreviewCard(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     val badgeColor = when {
-                        preview.error != null -> Color(0xFFDC2626)
-                        preview.isPlaying -> Color(0xFF16A34A)
-                        else -> Color(0xFFD97706)
+                        preview.error != null -> statusColors.offline
+                        preview.isPlaying -> statusColors.online
+                        else -> statusColors.warning
                     }
                     Surface(shape = RoundedCornerShape(8.dp), color = Color.Black.copy(alpha = 0.65f)) {
                         Row(
