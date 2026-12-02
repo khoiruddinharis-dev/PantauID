@@ -6,6 +6,7 @@ from collections import Counter
 from datetime import datetime, timezone
 
 from models import CatalogEntry, PortalStats
+from preserve_merge import MergeStats
 
 
 def build_harvest_report(
@@ -17,6 +18,7 @@ def build_harvest_report(
     diagnostics: list[str],
     seed_path: str,
     v2_path: str,
+    merge_stats: MergeStats | None = None,
 ) -> str:
     """Renders transparent verification statistics and coverage tables in Markdown."""
     now_iso = datetime.now(timezone.utc).astimezone().isoformat(timespec="seconds")
@@ -45,8 +47,13 @@ def build_harvest_report(
         "| Metrik | Jumlah |",
         "| --- | ---: |",
         f"| Total Kandidat Unik Terkumpul (Discovered) | {total_discovered} |",
-        f"| **Total Kamera Terverifikasi LIVE (Masuk Katalog Final)** | **{len(live_entries)}** |",
-        f"| Ditolak Verifikasi Live (404/403/Timeout/HTML/Empty) | {total_failed} |",
+        f"| Kamera Terverifikasi Live pada Run Ini | {merge_stats.live_verified_count if merge_stats else len(live_entries)} |",
+        f"| Kamera Dipertahankan dari Baseline (Preserved / Geo-Blocked) | {merge_stats.preserved_baseline_count if merge_stats else 0} |",
+        f"| Kamera Baru Ditambahkan | {merge_stats.newly_added_count if merge_stats else 0} |",
+        f"| URL / Metadata Diperbarui | {merge_stats.urls_updated_count if merge_stats else 0} |",
+        f"| Kamera Baseline Dipangkas (`--prune-dead`) | {merge_stats.pruned_count if merge_stats else 0} |",
+        f"| **Total Katalog Final (`pantauid_catalog_v2.json`)** | **{merge_stats.final_count if merge_stats else len(live_entries)}** |",
+        f"| Ditolak Verifikasi Live pada Run Ini (404/403/Timeout/HTML/Empty) | {total_failed} |",
         f"| Dilewati karena HTTP Cleartext Only (`http://` non-HTTPS) | {total_cleartext} |",
         f"| Menggunakan Koordinat Pusat Kota Fallback (Portal tanpa GPS) | {estimated_gps_count} |",
         "",

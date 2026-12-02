@@ -23,11 +23,34 @@ jobs:
         with:
           python-version: '3.12'
 
-      - name: Run live CCTV catalog harvester
-        run: python tools/catalog-harvester/harvest.py
+      - name: Record baseline camera count
+        id: baseline
+        run: |
+          python - << 'EOF'
+          import json
+          import os
+          from pathlib import Path
 
-      - name: Sanity guard against empty or degraded catalog
+          catalog_path = Path("docs/catalog/pantauid_catalog_v2.json")
+          old_count = 0
+          if catalog_path.exists():
+              data = json.loads(catalog_path.read_text(encoding="utf-8"))
+              entries = data.get("cameras", []) if isinstance(data, dict) else (data if isinstance(data, list) else [])
+              old_count = len(entries)
+          print(f"Baseline camera count (OLD_COUNT): {old_count}")
+          gh_out = os.environ.get("GITHUB_OUTPUT")
+          if gh_out:
+              with Path(gh_out).open("a", encoding="utf-8") as fh:
+                  fh.write(f"old_count={old_count}\n")
+          EOF
+
+      - name: Run live CCTV catalog harvester (additive preserve mode)
+        run: python tools/catalog-harvester/harvest.py --preserve-existing
+
+      - name: Non-shrinking catalog guard
         id: guard
+        env:
+          OLD_COUNT: ${{ steps.baseline.outputs.old_count }}
         run: |
           python - << 'EOF'
           import json
@@ -41,26 +64,26 @@ jobs:
               sys.exit(1)
 
           data = json.loads(catalog_path.read_text(encoding="utf-8"))
-          if isinstance(data, dict):
-              entries = data.get("cameras", [])
-          elif isinstance(data, list):
-              entries = data
-          else:
-              entries = []
+          entries = data.get("cameras", []) if isinstance(data, dict) else (data if isinstance(data, list) else [])
+          new_count = len(entries)
+          old_count = int(os.environ.get("OLD_COUNT", "0"))
+          min_absolute = 1400
 
-          count = len(entries)
-          print(f"Verified live camera count: {count}")
-          if count < 500:
-              print(f"ABORT: Live count {count} is below 500-camera anti-wipe threshold.", file=sys.stderr)
+          print(f"Baseline OLD_COUNT={old_count} -> Merged NEW_COUNT={new_count}")
+          if new_count < old_count:
+              print(f"ABORT: Shrinking catalog detected ({new_count} < {old_count}).", file=sys.stderr)
+              sys.exit(1)
+          if new_count < min_absolute:
+              print(f"ABORT: Final count {new_count} is below {min_absolute} minimum floor.", file=sys.stderr)
               sys.exit(1)
 
-          gh_out_path = os.environ.get("GITHUB_OUTPUT")
-          if gh_out_path:
-              with Path(gh_out_path).open("a", encoding="utf-8") as fh:
-                  fh.write(f"camera_count={count}\n")
+          gh_out = os.environ.get("GITHUB_OUTPUT")
+          if gh_out:
+              with Path(gh_out).open("a", encoding="utf-8") as fh:
+                  fh.write(f"camera_count={new_count}\n")
           EOF
 
-      - name: Restore catalog files on failed sanity guard
+      - name: Restore catalog files on failed guard
         if: failure()
         run: |
           git checkout -- docs/catalog/pantauid_catalog_v2.json app/src/main/assets/catalog_seed.json docs/evidence/phase-7a/harvest_report.md || true

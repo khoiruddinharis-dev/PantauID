@@ -1,12 +1,14 @@
-"""CLI entry point for PantauID Phase 7A live catalog harvesting & verification."""
+"""CLI entry point for PantauID live catalog harvesting, baseline preservation merge, & verification."""
 
 from __future__ import annotations
 
+import argparse
 import json
 import sys
 from pathlib import Path
 
 from models import CatalogEntry, PortalStats, build_search_aliases
+from preserve_merge import load_baseline_catalog, merge_catalog_with_baseline
 from report import build_harvest_report
 from sources_municipal import collect_all_municipal_candidates
 from sources_tolls import collect_java_toll_candidates
@@ -37,7 +39,33 @@ QA_TEST_STREAM = CatalogEntry(
 )
 
 
-def main() -> int:
+def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
+    parser = argparse.ArgumentParser(description="PantauID Indonesian live CCTV catalog harvester")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument(
+        "--preserve-existing",
+        action="store_true",
+        help="Preserve verified baseline cameras that fail/timeout in this run (default behavior)",
+    )
+    mode.add_argument(
+        "--prune-dead",
+        action="store_true",
+        help="Prune baseline cameras that fail verification in this run (manual local use only)",
+    )
+    return parser.parse_args(argv)
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = parse_args(argv)
+    preserve_existing = not args.prune_dead
+
+    baseline_entries = load_baseline_catalog(V2_OUTPUT_PATH)
+    print(
+        f"[0/4] Baseline loaded: {len(baseline_entries)} entries | mode="
+        f"{'preserve-existing' if preserve_existing else 'prune-dead'}",
+        flush=True,
+    )
+
     print("[1/4] Collecting municipal portal candidates...", flush=True)
     muni_candidates, muni_stats, unavailable_logs = collect_all_municipal_candidates()
     print(f"      Municipal candidates collected: {len(muni_candidates)} across {len(muni_stats)} portals", flush=True)
@@ -66,7 +94,19 @@ def main() -> int:
         https_only=True,
         max_per_host=16,
     )
-    print(f"      Live verified cameras: {len(live_entries)}", flush=True)
+    print(f"      Live verified cameras in this run: {len(live_entries)}", flush=True)
+
+    merged_entries, merge_stats = merge_catalog_with_baseline(
+        baseline=baseline_entries,
+        live_entries=live_entries,
+        preserve_existing=preserve_existing,
+    )
+    print(
+        f"      Merge summary: final={merge_stats.final_count}, live={merge_stats.live_verified_count}, "
+        f"preserved={merge_stats.preserved_baseline_count}, new={merge_stats.newly_added_count}, "
+        f"updated={merge_stats.urls_updated_count}, pruned={merge_stats.pruned_count}",
+        flush=True,
+    )
 
     # Ensure deterministic sort: QA anchor first, then Yogyakarta/Bandung seed cities, then by province/city/name
     def sort_key(entry: CatalogEntry) -> tuple[int, str, str, str]:
@@ -80,8 +120,8 @@ def main() -> int:
             return (3, entry.province, entry.city, entry.name)
         return (4, entry.province, entry.toll_road_name or "", entry.name)
 
-    live_entries.sort(key=sort_key)
-    payload = [entry.to_dict() for entry in live_entries]
+    merged_entries.sort(key=sort_key)
+    payload = [entry.to_dict() for entry in merged_entries]
 
     SEED_OUTPUT_PATH.parent.mkdir(parents=True, exist_ok=True)
     V2_OUTPUT_PATH.parent.mkdir(parents=True, exist_ok=True)
@@ -92,23 +132,24 @@ def main() -> int:
     V2_OUTPUT_PATH.write_text(serialized, encoding="utf-8")
 
     # Sanity check legacy test IDs used by instrumented/unit tests
-    live_ids = {entry.id for entry in live_entries}
+    final_ids = {entry.id for entry in merged_entries}
     required_legacy_ids = ("qa-mux-bbb", "jogja-1", "jogja-2", "jogja-6", "jogja-14", "jogja-16", "jogja-17")
-    missing_legacy = [cid for cid in required_legacy_ids if cid not in live_ids]
+    missing_legacy = [cid for cid in required_legacy_ids if cid not in final_ids]
     if missing_legacy:
-        toll_diagnostics.append(f"PERINGATAN: Seed ID lama tidak live pada saat harvest: {', '.join(missing_legacy)}")
+        toll_diagnostics.append(f"PERINGATAN: Seed ID lama tidak ada di katalog final: {', '.join(missing_legacy)}")
     else:
-        toll_diagnostics.append("Seluruh seed ID pengujian Phase 1-6 (qa-mux-bbb & jogja-*) terverifikasi LIVE.")
+        toll_diagnostics.append("Seluruh seed ID pengujian Phase 1-6 (qa-mux-bbb & jogja-*) terjaga lengkap.")
 
     print("[4/4] Writing audit report...", flush=True)
     report_md = build_harvest_report(
-        live_entries=live_entries,
+        live_entries=merged_entries,
         municipal_stats=[*muni_stats.values(), qa_stats],
         toll_stats=list(toll_stats.values()),
         unavailable_logs=unavailable_logs,
         diagnostics=toll_diagnostics,
         seed_path=str(SEED_OUTPUT_PATH.relative_to(REPO_ROOT)),
         v2_path=str(V2_OUTPUT_PATH.relative_to(REPO_ROOT)),
+        merge_stats=merge_stats,
     )
     REPORT_OUTPUT_PATH.write_text(report_md, encoding="utf-8")
     print(f"Done! Seed: {SEED_OUTPUT_PATH} | Report: {REPORT_OUTPUT_PATH}")
