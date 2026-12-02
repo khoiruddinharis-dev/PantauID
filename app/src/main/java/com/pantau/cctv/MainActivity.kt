@@ -134,7 +134,16 @@ class MainActivity : ComponentActivity() {
             if (playerViewModel.uiState.value.isVisible) {
                 playerViewModel.onEvent(PlayerEvent.ClosePlayer)
             }
-            mapRouteViewModel.onEvent(MapRouteEvent.OpenScreen)
+            val mapCity = normalizeCityExtra(launchIntent.getStringExtra(EXTRA_INITIAL_CITY))
+            if (!mapCity.isNullOrEmpty()) {
+                mapRouteViewModel.onEvent(MapRouteEvent.OpenScreenForCity(mapCity))
+            } else {
+                mapRouteViewModel.onEvent(MapRouteEvent.OpenScreen)
+            }
+            val mapCamId = launchIntent.getStringExtra(EXTRA_INITIAL_MAP_CAMERA_ID)?.trim()
+            if (!mapCamId.isNullOrEmpty()) {
+                mapRouteViewModel.onEvent(MapRouteEvent.OpenInitialMapPreviewCamera(mapCamId))
+            }
             val presetId = launchIntent.getStringExtra(EXTRA_INITIAL_PRESET)?.trim()
             val preset = DefaultPresetCorridors.entries.firstOrNull { it.id == presetId }
             if (preset != null) {
@@ -172,19 +181,23 @@ class MainActivity : ComponentActivity() {
         if (!initialTollRoad.isNullOrEmpty()) {
             dashboardViewModel.onEvent(DashboardEvent.SelectTollRoad(initialTollRoad))
         }
-        val rawInitialCity = launchIntent?.getStringExtra(EXTRA_INITIAL_CITY)?.trim()
-        val initialCity = when (rawInitialCity?.lowercase()) {
-            "kota_tangerang" -> "Kota Tangerang"
-            "tangerang_selatan" -> "Tangerang Selatan"
-            "kab_tangerang" -> "Kab. Tangerang"
-            else -> rawInitialCity
-        }
+        val initialCity = normalizeCityExtra(launchIntent?.getStringExtra(EXTRA_INITIAL_CITY))
         if (!initialCity.isNullOrEmpty()) {
             dashboardViewModel.onEvent(DashboardEvent.SelectCity(initialCity))
         }
         val initialSearch = launchIntent?.getStringExtra(EXTRA_INITIAL_SEARCH)
         if (initialSearch != null) {
             dashboardViewModel.onEvent(DashboardEvent.UpdateSearchQuery(initialSearch))
+        }
+    }
+
+    private fun normalizeCityExtra(raw: String?): String? {
+        val trimmed = raw?.trim()?.takeIf { it.isNotEmpty() } ?: return null
+        return when (trimmed.lowercase()) {
+            "kota_tangerang" -> "Kota Tangerang"
+            "tangerang_selatan" -> "Tangerang Selatan"
+            "kab_tangerang" -> "Kab. Tangerang"
+            else -> trimmed
         }
     }
 
@@ -221,6 +234,7 @@ class MainActivity : ComponentActivity() {
         const val EXTRA_INITIAL_TAB = "initial_tab"
         const val EXTRA_INITIAL_SCREEN = "initial_screen"
         const val EXTRA_INITIAL_PRESET = "initial_preset"
+        const val EXTRA_INITIAL_MAP_CAMERA_ID = "initial_map_camera_id"
         const val EXTRA_INITIAL_CATEGORY = "initial_category"
         const val EXTRA_INITIAL_TOLL_ROAD = "initial_toll_road"
         const val EXTRA_INITIAL_CITY = "initial_city"

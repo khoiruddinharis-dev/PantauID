@@ -1,8 +1,11 @@
 package com.pantau.cctv.feature.maproute
 
+import android.graphics.RectF
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -13,51 +16,54 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.pantau.cctv.core.geo.CorridorMatchedCamera
 import com.pantau.cctv.core.geo.GeoPoint
 import com.pantau.cctv.domain.model.Camera
-import com.pantau.cctv.domain.model.CameraCategory
-import com.pantau.cctv.feature.maproute.MapLibreStyleHelper.CAMERAS_LAYER_ID
-import com.pantau.cctv.feature.maproute.MapLibreStyleHelper.CAMERAS_SOURCE_ID
+import com.pantau.cctv.feature.maproute.MapLibreOverlayRenderer.collectLayerHits
+import com.pantau.cctv.feature.maproute.MapLibreOverlayRenderer.renderCameraLayers
+import com.pantau.cctv.feature.maproute.MapLibreOverlayRenderer.renderCorridorLayer
+import com.pantau.cctv.feature.maproute.MapLibreOverlayRenderer.renderRouteAndCamera
+import com.pantau.cctv.feature.maproute.MapLibreOverlayRenderer.setupVectorLayers
 import com.pantau.cctv.feature.maproute.MapLibreStyleHelper.CORRIDOR_LAYER_ID
-import com.pantau.cctv.feature.maproute.MapLibreStyleHelper.CORRIDOR_SOURCE_ID
 import com.pantau.cctv.feature.maproute.MapLibreStyleHelper.OSM_RASTER_STYLE_JSON
-import com.pantau.cctv.feature.maproute.MapLibreStyleHelper.ROUTE_LAYER_ID
-import com.pantau.cctv.feature.maproute.MapLibreStyleHelper.ROUTE_SOURCE_ID
+import com.pantau.cctv.feature.maproute.MapLibreStyleHelper.STREET_CAMERAS_LAYER_ID
+import com.pantau.cctv.feature.maproute.MapLibreStyleHelper.TOLL_CAMERAS_LAYER_ID
 import org.maplibre.android.MapLibre
-import org.maplibre.android.camera.CameraPosition
-import org.maplibre.android.camera.CameraUpdateFactory
-import org.maplibre.android.geometry.LatLng
-import org.maplibre.android.geometry.LatLngBounds
 import org.maplibre.android.maps.MapLibreMap
 import org.maplibre.android.maps.MapLibreMapOptions
 import org.maplibre.android.maps.MapView
 import org.maplibre.android.maps.Style
-import org.maplibre.android.style.expressions.Expression
-import org.maplibre.android.style.layers.CircleLayer
-import org.maplibre.android.style.layers.LineLayer
-import org.maplibre.android.style.layers.PropertyFactory
-import org.maplibre.android.style.layers.SymbolLayer
-import org.maplibre.android.style.sources.GeoJsonSource
-import org.maplibre.geojson.Feature
-import org.maplibre.geojson.FeatureCollection
-import org.maplibre.geojson.LineString
-import org.maplibre.geojson.Point
 
 /**
- * Pure UI AndroidView wrapper rendering OpenStreetMap raster tiles + GeoJsonSource vector camera points
- * + route polyline + numbered corridor pins via MapLibre with deterministic Lifecycle release.
+ * Pure UI AndroidView wrapper rendering OpenStreetMap tiles, zoom-scaled Toll/Street layers,
+ * contrast selected-pin ring, corridor numbered pins, and proportional ±18dp hit detection.
  */
 @Composable
 internal fun MapLibreRouteCanvas(
     allCameras: List<Camera>,
+    cameraCatalogLookup: Map<String, Camera>,
     activeRoute: RoutePathResult?,
     corridorCameras: List<CorridorMatchedCamera>,
-    originPoint: GeoPoint,
-    onCorridorMarkerClick: (String) -> Unit,
+    selectedPreviewCamera: Camera?,
+    focusTarget: GeoPoint,
+    focusZoom: Double,
+    focusSequence: Int,
+    onMapCameraTap: (MapCameraTapResolution?) -> Unit,
     onMapLongClick: (GeoPoint) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val mapHolder = remember { MapStateHolder() }
+    val currentLookup by rememberUpdatedState(cameraCatalogLookup)
+    val currentCameras by rememberUpdatedState(allCameras)
+    val currentActiveRoute by rememberUpdatedState(activeRoute)
+    val currentCorridor by rememberUpdatedState(corridorCameras)
+    val currentSelectedPreview by rememberUpdatedState(selectedPreviewCamera)
+    val currentFocusTarget by rememberUpdatedState(focusTarget)
+    val currentFocusZoom by rememberUpdatedState(focusZoom)
+    val currentFocusSequence by rememberUpdatedState(focusSequence)
+    val currentOnTap by rememberUpdatedState(onMapCameraTap)
+    val currentOnLongClick by rememberUpdatedState(onMapLongClick)
+    val currentHasPreview by rememberUpdatedState(selectedPreviewCamera != null)
+    val density = context.resources.displayMetrics.density
 
     val mapView = remember(context) {
         MapLibre.getInstance(context.applicationContext)
@@ -69,22 +75,35 @@ internal fun MapLibreRouteCanvas(
                 map.setStyle(Style.Builder().fromJson(OSM_RASTER_STYLE_JSON)) { style ->
                     setupVectorLayers(style)
                     mapHolder.styleReady = true
-                    renderOverlayData(map, style, allCameras, activeRoute, corridorCameras, originPoint)
-                    mapHolder.markRendered(allCameras, activeRoute, corridorCameras)
+                    val cams = currentCameras
+                    val route = currentActiveRoute
+                    val cor = currentCorridor
+                    val sel = currentSelectedPreview
+                    val target = currentFocusTarget
+                    val zoom = currentFocusZoom
+                    val seq = currentFocusSequence
+                    renderCameraLayers(style, cams, sel)
+                    renderCorridorLayer(style, cor)
+                    renderRouteAndCamera(map, style, route, cor, target, zoom, moveViewport = true)
+                    mapHolder.markAll(cams, route, cor, sel?.id, seq)
                 }
-                map.addOnMapClickListener { latLng ->
-                    val screenPt = map.projection.toScreenLocation(latLng)
-                    val hits = map.queryRenderedFeatures(screenPt, CORRIDOR_LAYER_ID)
-                    val cameraId = hits.firstOrNull()?.getStringProperty("cameraId")
-                    if (!cameraId.isNullOrBlank()) {
-                        onCorridorMarkerClick(cameraId)
-                        true
-                    } else false
-                }
-                map.addOnMapLongClickListener { latLng ->
-                    onMapLongClick(GeoPoint(latLng.latitude, latLng.longitude))
+                mapHolder.clickListener = MapLibreMap.OnMapClickListener { latLng ->
+                    val tapPt = map.projection.toScreenLocation(latLng)
+                    val bounds = MapCameraSelectionResolver.computeTouchRectBounds(tapPt.x, tapPt.y, density)
+                    val touchRect = RectF(bounds.left, bounds.top, bounds.right, bounds.bottom)
+                    val lookup = currentLookup
+                    val hits = ArrayList<MapRenderedCameraHit>()
+                    collectLayerHits(map, touchRect, CORRIDOR_LAYER_ID, MapPinLayerPriority.CORRIDOR, lookup, hits)
+                    collectLayerHits(map, touchRect, TOLL_CAMERAS_LAYER_ID, MapPinLayerPriority.TOLL, lookup, hits)
+                    collectLayerHits(map, touchRect, STREET_CAMERAS_LAYER_ID, MapPinLayerPriority.STREET, lookup, hits)
+                    val resolved = MapCameraSelectionResolver.resolveSelection(hits, tapPt.x, tapPt.y, density)
+                    currentOnTap(resolved)
+                    resolved != null || currentHasPreview
+                }.also { map.addOnMapClickListener(it) }
+                mapHolder.longClickListener = MapLibreMap.OnMapLongClickListener { latLng ->
+                    currentOnLongClick(GeoPoint(latLng.latitude, latLng.longitude))
                     true
-                }
+                }.also { map.addOnMapLongClickListener(it) }
             }
         }
     }
@@ -102,6 +121,8 @@ internal fun MapLibreRouteCanvas(
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose {
             lifecycleOwner.lifecycle.removeObserver(observer)
+            mapHolder.clickListener?.let { mapHolder.map?.removeOnMapClickListener(it) }
+            mapHolder.longClickListener?.let { mapHolder.map?.removeOnMapLongClickListener(it) }
             mapView.onPause()
             mapView.onStop()
             mapView.onDestroy()
@@ -112,14 +133,19 @@ internal fun MapLibreRouteCanvas(
     AndroidView(
         factory = { mapView },
         update = {
-            val map = mapHolder.map
-            val style = map?.style
-            if (map != null && mapHolder.styleReady && style != null && style.isFullyLoaded) {
-                if (mapHolder.needsUpdate(allCameras, activeRoute, corridorCameras)) {
-                    renderOverlayData(map, style, allCameras, activeRoute, corridorCameras, originPoint)
-                    mapHolder.markRendered(allCameras, activeRoute, corridorCameras)
-                }
+            val map = mapHolder.map ?: return@AndroidView
+            val style = map.style ?: return@AndroidView
+            if (!mapHolder.styleReady || !style.isFullyLoaded) return@AndroidView
+            if (mapHolder.camerasChanged(allCameras, selectedPreviewCamera?.id)) {
+                renderCameraLayers(style, allCameras, selectedPreviewCamera)
             }
+            if (mapHolder.corridorChanged(corridorCameras)) {
+                renderCorridorLayer(style, corridorCameras)
+            }
+            if (mapHolder.viewportChanged(activeRoute, focusSequence)) {
+                renderRouteAndCamera(map, style, activeRoute, corridorCameras, focusTarget, focusZoom, moveViewport = true)
+            }
+            mapHolder.markAll(allCameras, activeRoute, corridorCameras, selectedPreviewCamera?.id, focusSequence)
         },
         modifier = modifier.testTag("maplibre_route_view")
     )
@@ -128,110 +154,39 @@ internal fun MapLibreRouteCanvas(
 private class MapStateHolder {
     var map: MapLibreMap? = null
     var styleReady: Boolean = false
+    var clickListener: MapLibreMap.OnMapClickListener? = null
+    var longClickListener: MapLibreMap.OnMapLongClickListener? = null
     private var lastCameras: List<Camera>? = null
     private var lastRoute: RoutePathResult? = null
     private var lastCorridor: List<CorridorMatchedCamera>? = null
+    private var lastSelectedId: String? = null
+    private var lastFocusSeq: Int = -1
 
-    fun needsUpdate(cameras: List<Camera>, route: RoutePathResult?, corridor: List<CorridorMatchedCamera>): Boolean =
-        lastCameras !== cameras || lastRoute !== route || lastCorridor !== corridor
+    fun camerasChanged(cameras: List<Camera>, selectedId: String?): Boolean =
+        lastCameras !== cameras || lastSelectedId != selectedId
 
-    fun markRendered(cameras: List<Camera>, route: RoutePathResult?, corridor: List<CorridorMatchedCamera>) {
+    fun corridorChanged(corridor: List<CorridorMatchedCamera>): Boolean = lastCorridor !== corridor
+
+    fun viewportChanged(route: RoutePathResult?, focusSeq: Int): Boolean =
+        lastRoute !== route || (route == null && lastFocusSeq != focusSeq)
+
+    fun markAll(cameras: List<Camera>, route: RoutePathResult?, corridor: List<CorridorMatchedCamera>, selectedId: String?, focusSeq: Int) {
         lastCameras = cameras
         lastRoute = route
         lastCorridor = corridor
+        lastSelectedId = selectedId
+        lastFocusSeq = focusSeq
     }
 
     fun clear() {
         map = null
         styleReady = false
+        clickListener = null
+        longClickListener = null
         lastCameras = null
         lastRoute = null
         lastCorridor = null
+        lastSelectedId = null
+        lastFocusSeq = -1
     }
-}
-
-private fun setupVectorLayers(style: Style) {
-    style.addSource(GeoJsonSource(CAMERAS_SOURCE_ID))
-    style.addLayer(
-        CircleLayer(CAMERAS_LAYER_ID, CAMERAS_SOURCE_ID).withProperties(
-            PropertyFactory.circleRadius(5.5f),
-            PropertyFactory.circleColor(
-                Expression.switchCase(
-                    Expression.eq(Expression.get("isToll"), Expression.literal(true)),
-                    Expression.rgb(217, 119, 6),
-                    Expression.rgb(100, 116, 139)
-                )
-            ),
-            PropertyFactory.circleStrokeWidth(1.5f),
-            PropertyFactory.circleStrokeColor("#FFFFFF")
-        )
-    )
-
-    style.addSource(GeoJsonSource(ROUTE_SOURCE_ID))
-    style.addLayer(
-        LineLayer(ROUTE_LAYER_ID, ROUTE_SOURCE_ID).withProperties(
-            PropertyFactory.lineColor("#2563EB"),
-            PropertyFactory.lineWidth(5.5f),
-            PropertyFactory.lineOpacity(0.92f)
-        )
-    )
-
-    style.addSource(GeoJsonSource(CORRIDOR_SOURCE_ID))
-    style.addLayer(
-        SymbolLayer(CORRIDOR_LAYER_ID, CORRIDOR_SOURCE_ID).withProperties(
-            PropertyFactory.iconImage(Expression.get("icon")),
-            PropertyFactory.iconAllowOverlap(true),
-            PropertyFactory.iconIgnorePlacement(true)
-        )
-    )
-}
-
-private fun renderOverlayData(
-    map: MapLibreMap,
-    style: Style,
-    allCameras: List<Camera>,
-    activeRoute: RoutePathResult?,
-    corridorCameras: List<CorridorMatchedCamera>,
-    originPoint: GeoPoint
-) {
-    val camFeatures = allCameras.map { cam ->
-        Feature.fromGeometry(Point.fromLngLat(cam.longitude, cam.latitude)).apply {
-            addBooleanProperty("isToll", cam.category == CameraCategory.TOLL)
-        }
-    }
-    style.getSourceAs<GeoJsonSource>(CAMERAS_SOURCE_ID)?.setGeoJson(FeatureCollection.fromFeatures(camFeatures))
-
-    val routePoints = activeRoute?.points.orEmpty()
-    if (routePoints.size >= 2) {
-        val lineCoords = routePoints.map { Point.fromLngLat(it.longitude, it.latitude) }
-        style.getSourceAs<GeoJsonSource>(ROUTE_SOURCE_ID)?.setGeoJson(Feature.fromGeometry(LineString.fromLngLats(lineCoords)))
-
-        val boundsBuilder = LatLngBounds.Builder()
-        routePoints.forEach { boundsBuilder.include(LatLng(it.latitude, it.longitude)) }
-        corridorCameras.forEach { boundsBuilder.include(LatLng(it.camera.latitude, it.camera.longitude)) }
-        val distinctCoords = (routePoints.map { it.latitude to it.longitude } +
-            corridorCameras.map { it.camera.latitude to it.camera.longitude }).toSet()
-        if (distinctCoords.size >= 2) {
-            map.animateCamera(CameraUpdateFactory.newLatLngBounds(boundsBuilder.build(), 96))
-        }
-    } else {
-        style.getSourceAs<GeoJsonSource>(ROUTE_SOURCE_ID)?.setGeoJson(FeatureCollection.fromFeatures(emptyList()))
-        map.moveCamera(
-            CameraUpdateFactory.newCameraPosition(
-                CameraPosition.Builder().target(LatLng(originPoint.latitude, originPoint.longitude)).zoom(13.2).build()
-            )
-        )
-    }
-
-    val corridorFeatures = corridorCameras.map { matched ->
-        val iconId = "corridor-pin-${matched.orderIndex}"
-        if (style.getImage(iconId) == null) {
-            style.addImage(iconId, MapLibreStyleHelper.createNumberedPinBitmap(matched.orderIndex))
-        }
-        Feature.fromGeometry(Point.fromLngLat(matched.camera.longitude, matched.camera.latitude)).apply {
-            addStringProperty("icon", iconId)
-            addStringProperty("cameraId", matched.camera.id)
-        }
-    }
-    style.getSourceAs<GeoJsonSource>(CORRIDOR_SOURCE_ID)?.setGeoJson(FeatureCollection.fromFeatures(corridorFeatures))
 }

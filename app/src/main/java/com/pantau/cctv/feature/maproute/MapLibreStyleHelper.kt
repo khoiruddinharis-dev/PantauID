@@ -5,14 +5,46 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Typeface
+import org.maplibre.android.style.expressions.Expression
 
 internal object MapLibreStyleHelper {
-    const val CAMERAS_SOURCE_ID = "pantau-all-cameras-src"
-    const val CAMERAS_LAYER_ID = "pantau-all-cameras-layer"
+    const val STREET_CAMERAS_SOURCE_ID = "pantau-street-cameras-src"
+    const val STREET_CAMERAS_LAYER_ID = "pantau-street-cameras-layer"
+    const val TOLL_CAMERAS_SOURCE_ID = "pantau-toll-cameras-src"
+    const val TOLL_CAMERAS_LAYER_ID = "pantau-toll-cameras-layer"
+    const val SELECTED_CAMERA_SOURCE_ID = "pantau-selected-camera-src"
+    const val SELECTED_CAMERA_LAYER_ID = "pantau-selected-camera-layer"
     const val ROUTE_SOURCE_ID = "pantau-route-src"
     const val ROUTE_LAYER_ID = "pantau-route-layer"
     const val CORRIDOR_SOURCE_ID = "pantau-corridor-src"
     const val CORRIDOR_LAYER_ID = "pantau-corridor-layer"
+
+    fun zoomScaledCircleRadiusExpression(): Expression = Expression.interpolate(
+        Expression.linear(),
+        Expression.zoom(),
+        Expression.stop(8, 4.0f),
+        Expression.stop(11, 6.0f),
+        Expression.stop(14, 9.0f),
+        Expression.stop(16, 12.0f)
+    )
+
+    fun zoomScaledStrokeWidthExpression(): Expression = Expression.interpolate(
+        Expression.linear(),
+        Expression.zoom(),
+        Expression.stop(8, 1.2f),
+        Expression.stop(11, 1.5f),
+        Expression.stop(14, 2.0f),
+        Expression.stop(16, 2.6f)
+    )
+
+    fun zoomScaledHighlightRadiusExpression(): Expression = Expression.interpolate(
+        Expression.linear(),
+        Expression.zoom(),
+        Expression.stop(8, 8.5f),
+        Expression.stop(11, 11.5f),
+        Expression.stop(14, 15.5f),
+        Expression.stop(16, 19.5f)
+    )
 
     fun createNumberedPinBitmap(orderIndex: Int): Bitmap {
         val size = 76

@@ -2,6 +2,7 @@ package com.pantau.cctv.feature.maproute
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
@@ -11,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -22,6 +24,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -29,11 +32,12 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.pantau.cctv.domain.model.Camera
+import com.pantau.cctv.feature.player.PlayerSurfaceHost
 import com.pantau.cctv.ui.dashboard.DashboardFilterCategory
 
 /**
- * Adaptive open-source map & 200m corridor route explorer supporting Landscape Two-Pane
- * and Portrait Stacked views on Redmi Pad 2.
+ * Adaptive open-source map & 200m corridor route explorer with zoom-scaled camera pins
+ * and floating inline live CCTV preview reusing the app's single ExoPlayer instance.
  */
 @Composable
 fun MapRouteScreen(
@@ -41,10 +45,12 @@ fun MapRouteScreen(
     widthSizeClass: WindowWidthSizeClass,
     onEvent: (MapRouteEvent) -> Unit,
     onOpenCorridorCamera: (Camera) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    surfaceHost: PlayerSurfaceHost? = null
 ) {
     BackHandler {
-        onEvent(MapRouteEvent.CloseScreen)
+        if (state.previewState != null) onEvent(MapRouteEvent.DismissCameraPreview)
+        else onEvent(MapRouteEvent.CloseScreen)
     }
 
     Surface(
@@ -69,10 +75,7 @@ fun MapRouteScreen(
                     onClick = { onEvent(MapRouteEvent.CloseScreen) },
                     modifier = Modifier.testTag("map_route_btn_back")
                 ) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                        contentDescription = "Kembali"
-                    )
+                    Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Kembali")
                 }
                 Text(
                     text = "Peta & Koridor Rute CCTV",
@@ -91,13 +94,15 @@ fun MapRouteScreen(
 
             val mapCameras = if (
                 state.selectedCategory == DashboardFilterCategory.ALL && state.visibleMapCameras.isEmpty()
-            ) {
-                state.allCameras
-            } else {
-                state.visibleMapCameras
+            ) state.allCameras else state.visibleMapCameras
+            val catalogLookup = remember(state.allCameras) { state.allCameras.associateBy { it.id } }
+            val activePreview = state.previewState
+            val openFullPlayerFromPreview: (Camera) -> Unit = { cam ->
+                onEvent(MapRouteEvent.PrepareOpenFullPlayer)
+                onOpenCorridorCamera(cam)
             }
-            val isExpanded = widthSizeClass == WindowWidthSizeClass.Expanded
-            if (isExpanded) {
+
+            if (widthSizeClass == WindowWidthSizeClass.Expanded) {
                 Row(
                     modifier = Modifier
                         .fillMaxSize()
@@ -105,25 +110,49 @@ fun MapRouteScreen(
                         .testTag("map_route_twopane"),
                     horizontalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
-                    MapLibreRouteCanvas(
-                        allCameras = mapCameras,
-                        activeRoute = state.activeRoute,
-                        corridorCameras = state.corridorCameras,
-                        originPoint = state.originPoint,
-                        onCorridorMarkerClick = { camId ->
-                            state.allCameras.firstOrNull { it.id == camId }?.let(onOpenCorridorCamera)
-                        },
-                        onMapLongClick = { pt -> onEvent(MapRouteEvent.SetOriginFromMap(pt)) },
+                    Box(
                         modifier = Modifier
-                            .weight(0.62f)
+                            .weight(0.58f)
                             .fillMaxHeight()
-                            .clip(RoundedCornerShape(16.dp))
-                    )
+                    ) {
+                        MapLibreRouteCanvas(
+                            allCameras = mapCameras,
+                            cameraCatalogLookup = catalogLookup,
+                            activeRoute = state.activeRoute,
+                            corridorCameras = state.corridorCameras,
+                            selectedPreviewCamera = activePreview?.activeCamera,
+                            focusTarget = state.mapFocusPoint,
+                            focusZoom = state.mapFocusZoom,
+                            focusSequence = state.mapFocusSequence,
+                            onMapCameraTap = { res -> onEvent(MapRouteEvent.SelectMapPin(res)) },
+                            onMapLongClick = { pt -> onEvent(MapRouteEvent.SetOriginFromMap(pt)) },
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .clip(RoundedCornerShape(16.dp))
+                        )
+                        if (activePreview != null) {
+                            MapCameraPreviewCard(
+                                preview = activePreview,
+                                surfaceHost = surfaceHost,
+                                onToggleMute = { onEvent(MapRouteEvent.TogglePreviewMute) },
+                                onRetry = { onEvent(MapRouteEvent.RetryPreviewStream) },
+                                onOpenFullscreen = { openFullPlayerFromPreview(activePreview.activeCamera) },
+                                onPreviousStacked = { onEvent(MapRouteEvent.PreviousStackedPreview) },
+                                onNextStacked = { onEvent(MapRouteEvent.NextStackedPreview) },
+                                onDismiss = { onEvent(MapRouteEvent.DismissCameraPreview) },
+                                modifier = Modifier
+                                    .align(Alignment.BottomCenter)
+                                    .widthIn(max = 500.dp)
+                                    .fillMaxWidth()
+                                    .padding(12.dp)
+                            )
+                        }
+                    }
                     Surface(
                         shape = RoundedCornerShape(16.dp),
                         color = MaterialTheme.colorScheme.surface,
                         modifier = Modifier
-                            .weight(0.38f)
+                            .weight(0.42f)
                             .fillMaxHeight()
                     ) {
                         MapRouteControlPanel(
@@ -144,18 +173,33 @@ fun MapRouteScreen(
                 ) {
                     MapLibreRouteCanvas(
                         allCameras = mapCameras,
+                        cameraCatalogLookup = catalogLookup,
                         activeRoute = state.activeRoute,
                         corridorCameras = state.corridorCameras,
-                        originPoint = state.originPoint,
-                        onCorridorMarkerClick = { camId ->
-                            state.allCameras.firstOrNull { it.id == camId }?.let(onOpenCorridorCamera)
-                        },
+                        selectedPreviewCamera = activePreview?.activeCamera,
+                        focusTarget = state.mapFocusPoint,
+                        focusZoom = state.mapFocusZoom,
+                        focusSequence = state.mapFocusSequence,
+                        onMapCameraTap = { res -> onEvent(MapRouteEvent.SelectMapPin(res)) },
                         onMapLongClick = { pt -> onEvent(MapRouteEvent.SetOriginFromMap(pt)) },
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(340.dp)
+                            .height(if (activePreview != null) 260.dp else 330.dp)
                             .clip(RoundedCornerShape(16.dp))
                     )
+                    if (activePreview != null) {
+                        MapCameraPreviewCard(
+                            preview = activePreview,
+                            surfaceHost = surfaceHost,
+                            onToggleMute = { onEvent(MapRouteEvent.TogglePreviewMute) },
+                            onRetry = { onEvent(MapRouteEvent.RetryPreviewStream) },
+                            onOpenFullscreen = { openFullPlayerFromPreview(activePreview.activeCamera) },
+                            onPreviousStacked = { onEvent(MapRouteEvent.PreviousStackedPreview) },
+                            onNextStacked = { onEvent(MapRouteEvent.NextStackedPreview) },
+                            onDismiss = { onEvent(MapRouteEvent.DismissCameraPreview) },
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
                     Surface(
                         shape = RoundedCornerShape(16.dp),
                         color = MaterialTheme.colorScheme.surface,

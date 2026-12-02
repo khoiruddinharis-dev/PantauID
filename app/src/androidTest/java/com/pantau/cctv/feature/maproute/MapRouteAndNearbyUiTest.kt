@@ -114,13 +114,17 @@ class MapRouteAndNearbyUiTest {
             }
         }
 
-        composeRule.waitUntil(5_000L) {
-            composeRule.onAllNodesWithTag("chip_nearby_hook").fetchSemanticsNodes().isNotEmpty()
+        composeRule.waitUntil(8_000L) {
+            harness.dashboardVm.uiState.value.allCamerasCount >= 1400 &&
+                harness.dashboardVm.uiState.value.regions.isNotEmpty() &&
+                composeRule.onAllNodesWithTag("chip_nearby_hook").fetchSemanticsNodes().isNotEmpty()
         }
 
         // 1. Activate "Sekitar Saya" with manual city fallback
         composeRule.onNodeWithTag("chip_nearby_hook").performClick()
         composeRule.onNodeWithTag("dialog_nearby_chooser").assertIsDisplayed()
+        composeRule.onNodeWithTag("nearby_region_list")
+            .performScrollToNode(hasTestTag("nearby_manual_city_yogyakarta"))
         composeRule.onNodeWithTag("nearby_manual_city_yogyakarta").performClick()
 
         composeRule.waitUntil(5_000L) {

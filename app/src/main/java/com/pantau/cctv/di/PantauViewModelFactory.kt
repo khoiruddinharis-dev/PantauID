@@ -52,7 +52,8 @@ class PantauViewModelFactory(
                 locationRegionProvider = container.locationRegionProvider,
                 dispatcherProvider = container.dispatcherProvider,
                 logger = container.logger,
-                settingsFlow = container.appSettingsRepository.settings
+                settingsFlow = container.appSettingsRepository.settings,
+                playerController = container.playerController
             ) as T
             modelClass.isAssignableFrom(SettingsViewModel::class.java) -> SettingsViewModel(
                 settingsRepository = container.appSettingsRepository,

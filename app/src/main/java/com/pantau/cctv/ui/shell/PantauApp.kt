@@ -79,6 +79,7 @@ fun PantauApp(
         MapRouteScreen(
             state = mapRouteState,
             widthSizeClass = windowSizeClass.widthSizeClass,
+            surfaceHost = surfaceHost,
             onEvent = mapRouteViewModel::onEvent,
             onOpenCorridorCamera = { camera ->
                 val playlistIds = mapRouteViewModel.buildPlaylistIdsForSelection(camera)
@@ -140,7 +141,9 @@ fun PantauApp(
                 PantauTopBar(
                     onShortcutClick = { action ->
                         when (action) {
-                            QuickShortcutAction.ROUTE_MAP -> mapRouteViewModel.onEvent(MapRouteEvent.OpenScreen)
+                            QuickShortcutAction.ROUTE_MAP -> mapRouteViewModel.onEvent(
+                                MapRouteEvent.OpenScreenForCity(uiState.selectedCity ?: uiState.nearbyCity)
+                            )
                             QuickShortcutAction.HISTORY -> dispatchDashboardEvent(DashboardEvent.OpenTopSheet(ActiveTopSheet.HISTORY))
                             QuickShortcutAction.HEALTH -> dispatchDashboardEvent(DashboardEvent.OpenTopSheet(ActiveTopSheet.HEALTH))
                         }

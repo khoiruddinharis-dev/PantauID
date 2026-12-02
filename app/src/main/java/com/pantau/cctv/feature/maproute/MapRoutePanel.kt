@@ -42,7 +42,6 @@ import androidx.compose.ui.unit.dp
 import com.pantau.cctv.core.location.DistanceFormatter
 import com.pantau.cctv.domain.model.Camera
 import com.pantau.cctv.domain.model.CameraCategory
-import com.pantau.cctv.ui.dashboard.CategorySegmentedRow
 
 @Composable
 internal fun MapRouteControlPanel(
@@ -57,7 +56,7 @@ internal fun MapRouteControlPanel(
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         item {
-            CategorySegmentedRow(
+            MapCategoryFilterRow(
                 selectedCategory = state.selectedCategory,
                 allCount = state.allCameras.size,
                 streetCount = state.allCameras.count { it.category == CameraCategory.STREET },

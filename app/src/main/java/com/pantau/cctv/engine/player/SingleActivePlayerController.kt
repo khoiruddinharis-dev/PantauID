@@ -99,16 +99,27 @@ class SingleActivePlayerController(
     }
 
     override fun startSession(camera: Camera, playlist: List<Camera>, initialQuality: QualityTier) {
-        beginPlaybackState(camera = camera, playlist = playlist, tier = initialQuality)
+        beginPlaybackState(camera = camera, playlist = playlist, tier = initialQuality, initialMuted = false, inlinePreview = false)
+    }
+
+    override fun startInlinePreview(camera: Camera, playlist: List<Camera>, initialQuality: QualityTier) {
+        beginPlaybackState(camera = camera, playlist = playlist, tier = initialQuality, initialMuted = true, inlinePreview = true)
     }
 
     override fun switchCamera(camera: Camera) {
-        val currentPlaylist = _state.value.playlist
+        val current = _state.value
+        val currentPlaylist = current.playlist
         val playlist = if (currentPlaylist.any { it.id == camera.id }) currentPlaylist else listOf(camera) + currentPlaylist
-        beginPlaybackState(camera = camera, playlist = playlist, tier = _state.value.qualitySnapshot.selectedTier)
+        beginPlaybackState(camera, playlist, current.qualitySnapshot.selectedTier, current.isMuted, current.isInlinePreview)
     }
 
-    private fun beginPlaybackState(camera: Camera, playlist: List<Camera>, tier: QualityTier) {
+    private fun beginPlaybackState(
+        camera: Camera,
+        playlist: List<Camera>,
+        tier: QualityTier,
+        initialMuted: Boolean,
+        inlinePreview: Boolean
+    ) {
         harvester.suspendForPlayer()
         val stillMode = SnapshotStreamSessionManager.isStillProtocol(camera)
         _state.update {
@@ -116,8 +127,10 @@ class SingleActivePlayerController(
                 activeCamera = camera,
                 playlist = playlist,
                 isSessionActive = true,
+                isInlinePreview = inlinePreview,
                 isStillStreamMode = stillMode,
                 isBuffering = true,
+                isMuted = initialMuted,
                 videoHeightHint = parseHintHeight(camera.nativeResolution),
                 qualitySnapshot = if (stillMode) {
                     SnapshotStreamSessionManager.stillQualitySnapshot(camera, null)
@@ -127,7 +140,7 @@ class SingleActivePlayerController(
                 error = null
             )
         }
-        mainScope.launch { launchActiveMedia(camera, tier) }
+        mainScope.launch { launchActiveMedia(camera, tier, initialMuted) }
     }
 
     override fun selectQuality(tier: QualityTier) {
@@ -170,12 +183,13 @@ class SingleActivePlayerController(
     override fun retry() {
         val currentCam = _state.value.activeCamera ?: return
         val currentTier = _state.value.qualitySnapshot.selectedTier
+        val muted = _state.value.isMuted
         _state.update { it.copy(isBuffering = true, error = null) }
         if (_state.value.isStillStreamMode) {
             snapshotSession.retry { buf, play, res, err -> updateStillState(currentCam, buf, play, res, err) }
             return
         }
-        mainScope.launch { prepareMediaOnMain(currentCam, currentTier) }
+        mainScope.launch { prepareMediaOnMain(currentCam, currentTier, muted) }
     }
 
     override fun pauseOrReleaseOnBackground(inPictureInPictureMode: Boolean) {
@@ -212,20 +226,20 @@ class SingleActivePlayerController(
     fun currentStillBitmap(): Bitmap? = snapshotSession.currentStillBitmap()
     fun currentActiveInstanceCount(): Int = activePlayerCount.get()
 
-    private fun launchActiveMedia(camera: Camera, initialQuality: QualityTier) {
+    private fun launchActiveMedia(camera: Camera, initialQuality: QualityTier, initialMuted: Boolean) {
         if (SnapshotStreamSessionManager.isStillProtocol(camera)) {
             releasePlayerOnMain()
             snapshotSession.start(camera) { buf, play, res, err -> updateStillState(camera, buf, play, res, err) }
         } else {
             snapshotSession.stop()
-            prepareMediaOnMain(camera, initialQuality)
+            prepareMediaOnMain(camera, initialQuality, initialMuted)
         }
     }
 
     private fun updateStillState(cam: Camera, buffering: Boolean, playing: Boolean, resolution: String?, error: PlayerErrorState?) {
         _state.update { cur ->
-            if (cur.activeCamera?.id != cam.id) return@update cur
-            cur.copy(
+            if (cur.activeCamera?.id != cam.id) cur
+            else cur.copy(
                 isBuffering = buffering,
                 isPlaying = playing,
                 qualitySnapshot = SnapshotStreamSessionManager.stillQualitySnapshot(cam, resolution),
@@ -234,12 +248,11 @@ class SingleActivePlayerController(
         }
     }
 
-    private fun prepareMediaOnMain(camera: Camera, initialQuality: QualityTier?) {
+    private fun prepareMediaOnMain(camera: Camera, initialQuality: QualityTier?, initialMuted: Boolean) {
         val player = getOrCreatePlayerOnMain()
+        player.volume = if (initialMuted) 0f else 1f
         headerInterceptor.updateHeaders(CameraHttpHeadersResolver.resolve(camera))
-        if (initialQuality != null) {
-            HlsQualityTrackManager.applyTierToPlayer(player, initialQuality, parseHintHeight(camera.nativeResolution))
-        }
+        if (initialQuality != null) HlsQualityTrackManager.applyTierToPlayer(player, initialQuality, parseHintHeight(camera.nativeResolution))
         val uri = camera.streamUrl.ifBlank { camera.snapshotUrl.orEmpty() }
         val itemBuilder = MediaItem.Builder().setUri(uri)
         if (camera.protocol == StreamProtocol.HLS || uri.contains(".m3u8", ignoreCase = true)) {
@@ -252,8 +265,8 @@ class SingleActivePlayerController(
 
     private fun getOrCreatePlayerOnMain(): ExoPlayer {
         exoPlayer?.let { return it }
-        val dataSourceFactory = OkHttpDataSource.Factory(playerOkHttpClient)
-        val mediaSourceFactory = DefaultMediaSourceFactory(appContext).setDataSourceFactory(dataSourceFactory)
+        val mediaSourceFactory = DefaultMediaSourceFactory(appContext)
+            .setDataSourceFactory(OkHttpDataSource.Factory(playerOkHttpClient))
         val created = ExoPlayer.Builder(appContext).setMediaSourceFactory(mediaSourceFactory).build().apply {
             addListener(playerListener)
             volume = if (_state.value.isMuted) 0f else 1f
@@ -267,10 +280,7 @@ class SingleActivePlayerController(
 
     private fun releasePlayerOnMain() {
         attachedViewRef?.get()?.player = null
-        val existing = exoPlayer ?: run {
-            headerInterceptor.clear()
-            return
-        }
+        val existing = exoPlayer ?: return headerInterceptor.clear()
         existing.removeListener(playerListener)
         existing.stop()
         existing.clearMediaItems()

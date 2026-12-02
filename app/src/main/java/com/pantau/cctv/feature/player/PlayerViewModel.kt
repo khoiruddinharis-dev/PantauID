@@ -61,7 +61,7 @@ class PlayerViewModel(
                     val currentCamerasById = allKnownCameras.associateBy { it.id }
                     val syncedCamera = engine.activeCamera?.let { currentCamerasById[it.id] ?: it }
                     current.copy(
-                        isVisible = engine.isSessionActive,
+                        isVisible = engine.isSessionActive && !engine.isInlinePreview,
                         activeCamera = syncedCamera,
                         playlist = engine.playlist.map { currentCamerasById[it.id] ?: it },
                         isStillStreamMode = engine.isStillStreamMode,

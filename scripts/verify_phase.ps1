@@ -439,6 +439,28 @@ try {
         }
     }
 
+    if ($PhaseName -eq "phase-7d") {
+        Write-Host "Capturing Phase 7D Zoomed Map Live Preview screenshots & post-close memory audit..."
+        Invoke-Adb -AdbPath $Adb -Serial $TargetSerial -Arguments @("shell", "wm", "user-rotation", "lock", "1") | Out-Null
+        Invoke-Adb -AdbPath $Adb -Serial $TargetSerial -Arguments @("shell", "am", "force-stop", $PackageName) | Out-Null
+        Start-Sleep -Milliseconds 400
+        Invoke-Adb -AdbPath $Adb -Serial $TargetSerial -Arguments @("shell", "am", "start", "-W", "-n", "$PackageName/.MainActivity", "--es", "initial_screen", "map_route", "--es", "initial_city", "kota_tangerang", "--es", "initial_map_camera_id", "tol-tangerang-merak-cikupa-entrance") | Out-Null
+        Start-Sleep -Seconds 7
+        $mapLandPath = Join-Path $EvidenceDir "map_live_preview_landscape.png"
+        $mapLandMeta = Invoke-AdbScreencap -AdbPath $Adb -Serial $TargetSerial -OutputPath $mapLandPath
+        Write-Host "Captured Map Live Preview Landscape -> $mapLandPath ($($mapLandMeta.Width)x$($mapLandMeta.Height))"
+
+        Invoke-Adb -AdbPath $Adb -Serial $TargetSerial -Arguments @("shell", "wm", "user-rotation", "lock", "0") | Out-Null
+        Start-Sleep -Seconds 4
+        $mapPortPath = Join-Path $EvidenceDir "map_live_preview_portrait.png"
+        $mapPortMeta = Invoke-AdbScreencap -AdbPath $Adb -Serial $TargetSerial -OutputPath $mapPortPath
+        Write-Host "Captured Map Live Preview Portrait -> $mapPortPath ($($mapPortMeta.Width)x$($mapPortMeta.Height))"
+
+        # Close preview/screen cleanly via Back so post-close meminfo reflects released ExoPlayer
+        Invoke-Adb -AdbPath $Adb -Serial $TargetSerial -Arguments @("shell", "input", "keyevent", "KEYCODE_BACK") | Out-Null
+        Start-Sleep -Seconds 2
+    }
+
     # Restore orientation settings cleanly
     Invoke-Adb -AdbPath $Adb -Serial $TargetSerial -Arguments @("shell", "wm", "user-rotation", "free") | Out-Null
 
