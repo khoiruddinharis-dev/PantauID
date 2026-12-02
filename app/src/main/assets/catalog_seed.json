@@ -10566,6 +10566,24 @@
     "userAgentHeader": "Mozilla/5.0 (Linux; Android 15; Redmi Pad 2) AppleWebKit/537.36"
   },
   {
+    "id": "grt-19",
+    "name": "Pasar lewo",
+    "city": "Garut",
+    "province": "Jawa Barat",
+    "category": "STREET",
+    "tollRoadName": null,
+    "kmMarker": null,
+    "searchAliases": "garut jawa barat pasar lewo",
+    "sourcePortal": "CCTV Kab. Garut",
+    "protocol": "HLS",
+    "streamUrl": "https://cctv.garutkab.go.id/streams/cam_1787539203705215776/live.m3u8",
+    "snapshotUrl": null,
+    "latitude": -7.053419,
+    "longitude": 108.047749,
+    "refererHeader": "https://cctv.garutkab.go.id/",
+    "userAgentHeader": "Mozilla/5.0 (Linux; Android 15; Redmi Pad 2) AppleWebKit/537.36"
+  },
+  {
     "id": "grt-15",
     "name": "Perempatan BJB",
     "city": "Garut",
@@ -10908,6 +10926,24 @@
     "userAgentHeader": "Mozilla/5.0 (Linux; Android 15; Redmi Pad 2) AppleWebKit/537.36"
   },
   {
+    "id": "idm-dishub-kertasemaya",
+    "name": "DISHUB - KERTASEMAYA",
+    "city": "Indramayu",
+    "province": "Jawa Barat",
+    "category": "STREET",
+    "tollRoadName": null,
+    "kmMarker": null,
+    "searchAliases": "indramayu jawa barat dishub - kertasemaya",
+    "sourcePortal": "CCTV Kab. Indramayu",
+    "protocol": "HLS",
+    "streamUrl": "https://cctv.indramayukab.go.id/hls-stream/dishub-kertasemaya/index.m3u8",
+    "snapshotUrl": null,
+    "latitude": -6.539402,
+    "longitude": 108.352364,
+    "refererHeader": "https://cctv.indramayukab.go.id/",
+    "userAgentHeader": "Mozilla/5.0 (Linux; Android 15; Redmi Pad 2) AppleWebKit/537.36"
+  },
+  {
     "id": "idm-pilangsari",
     "name": "DISHUB - PILANGSARI",
     "city": "Indramayu",
@@ -10994,6 +11030,24 @@
     "snapshotUrl": null,
     "latitude": -6.483562,
     "longitude": 108.295333,
+    "refererHeader": "https://cctv.indramayukab.go.id/",
+    "userAgentHeader": "Mozilla/5.0 (Linux; Android 15; Redmi Pad 2) AppleWebKit/537.36"
+  },
+  {
+    "id": "idm-dishub-kertawinang",
+    "name": "DISHUB KERTAWINANGUN",
+    "city": "Indramayu",
+    "province": "Jawa Barat",
+    "category": "STREET",
+    "tollRoadName": null,
+    "kmMarker": null,
+    "searchAliases": "indramayu jawa barat dishub kertawinangun",
+    "sourcePortal": "CCTV Kab. Indramayu",
+    "protocol": "HLS",
+    "streamUrl": "https://cctv.indramayukab.go.id/hls-stream/dishub-kertawinangun/index.m3u8",
+    "snapshotUrl": null,
+    "latitude": -6.329345,
+    "longitude": 108.08474,
     "refererHeader": "https://cctv.indramayukab.go.id/",
     "userAgentHeader": "Mozilla/5.0 (Linux; Android 15; Redmi Pad 2) AppleWebKit/537.36"
   },
@@ -15030,7 +15084,25 @@
     "userAgentHeader": "Mozilla/5.0 (Linux; Android 15; Redmi Pad 2) AppleWebKit/537.36"
   },
   {
-    "id": "bms-cctv-simpang-karang-bawang-2",
+    "id": "bms-cctv-simpang-karang-bawang",
+    "name": "CCTV SIMPANG KARANG BAWANG",
+    "city": "Purwokerto / Banyumas",
+    "province": "Jawa Tengah",
+    "category": "STREET",
+    "tollRoadName": null,
+    "kmMarker": null,
+    "searchAliases": "purwokerto / banyumas jawa tengah cctv simpang karang bawang purwokerto banyumas atcs",
+    "sourcePortal": "ATCS Kab. Banyumas (Purwokerto)",
+    "protocol": "HLS",
+    "streamUrl": "https://cctv.dev.banyumaskab.go.id/cctv_simpang_karang_bawang/index.m3u8",
+    "snapshotUrl": null,
+    "latitude": -7.438869,
+    "longitude": 109.248905,
+    "refererHeader": "https://atcs.banyumaskab.go.id/",
+    "userAgentHeader": "Mozilla/5.0 (Linux; Android 15; Redmi Pad 2) AppleWebKit/537.36"
+  },
+  {
+    "id": "bms-cctv-simpang-karang-bawang-3",
     "name": "CCTV SIMPANG KARANG BAWANG BARAT",
     "city": "Purwokerto / Banyumas",
     "province": "Jawa Tengah",
@@ -15048,7 +15120,7 @@
     "userAgentHeader": "Mozilla/5.0 (Linux; Android 15; Redmi Pad 2) AppleWebKit/537.36"
   },
   {
-    "id": "bms-cctv-simpang-karang-bawang",
+    "id": "bms-cctv-simpang-karang-bawang-2",
     "name": "CCTV SIMPANG KARANG BAWANG TIMUR",
     "city": "Purwokerto / Banyumas",
     "province": "Jawa Tengah",
@@ -15192,6 +15264,24 @@
     "userAgentHeader": "Mozilla/5.0 (Linux; Android 15; Redmi Pad 2) AppleWebKit/537.36"
   },
   {
+    "id": "bms-cctv-simpang-sangkal-putun",
+    "name": "CCTV SIMPANG SANGKAL PUTUNG TIMUR",
+    "city": "Purwokerto / Banyumas",
+    "province": "Jawa Tengah",
+    "category": "STREET",
+    "tollRoadName": null,
+    "kmMarker": null,
+    "searchAliases": "purwokerto / banyumas jawa tengah cctv simpang sangkal putung timur purwokerto banyumas atcs",
+    "sourcePortal": "ATCS Kab. Banyumas (Purwokerto)",
+    "protocol": "HLS",
+    "streamUrl": "https://cctv.dev.banyumaskab.go.id/cctv_simpang_sangkal_putung_timur/index.m3u8",
+    "snapshotUrl": null,
+    "latitude": -7.457607,
+    "longitude": 109.28733,
+    "refererHeader": "https://atcs.banyumaskab.go.id/",
+    "userAgentHeader": "Mozilla/5.0 (Linux; Android 15; Redmi Pad 2) AppleWebKit/537.36"
+  },
+  {
     "id": "bms-cctv-simpang-sawangan",
     "name": "CCTV SIMPANG SAWANGAN",
     "city": "Purwokerto / Banyumas",
@@ -15228,6 +15318,24 @@
     "userAgentHeader": "Mozilla/5.0 (Linux; Android 15; Redmi Pad 2) AppleWebKit/537.36"
   },
   {
+    "id": "bms-cctv-simpang-situmpur",
+    "name": "CCTV SIMPANG SITUMPUR",
+    "city": "Purwokerto / Banyumas",
+    "province": "Jawa Tengah",
+    "category": "STREET",
+    "tollRoadName": null,
+    "kmMarker": null,
+    "searchAliases": "purwokerto / banyumas jawa tengah cctv simpang situmpur purwokerto banyumas atcs",
+    "sourcePortal": "ATCS Kab. Banyumas (Purwokerto)",
+    "protocol": "HLS",
+    "streamUrl": "https://cctv.dev.banyumaskab.go.id/cctv_simpang_situmpur/index.m3u8",
+    "snapshotUrl": null,
+    "latitude": -7.429136,
+    "longitude": 109.24372,
+    "refererHeader": "https://atcs.banyumaskab.go.id/",
+    "userAgentHeader": "Mozilla/5.0 (Linux; Android 15; Redmi Pad 2) AppleWebKit/537.36"
+  },
+  {
     "id": "bms-cctv-simpang-sokaraja-bara",
     "name": "CCTV SIMPANG SOKARAJA BARAT",
     "city": "Purwokerto / Banyumas",
@@ -15242,6 +15350,42 @@
     "snapshotUrl": null,
     "latitude": -7.457541,
     "longitude": 109.298955,
+    "refererHeader": "https://atcs.banyumaskab.go.id/",
+    "userAgentHeader": "Mozilla/5.0 (Linux; Android 15; Redmi Pad 2) AppleWebKit/537.36"
+  },
+  {
+    "id": "bms-cctv-simpang-sutoruman-bar",
+    "name": "CCTV SIMPANG SUTORUMAN BARAT",
+    "city": "Purwokerto / Banyumas",
+    "province": "Jawa Tengah",
+    "category": "STREET",
+    "tollRoadName": null,
+    "kmMarker": null,
+    "searchAliases": "purwokerto / banyumas jawa tengah cctv simpang sutoruman barat purwokerto banyumas atcs",
+    "sourcePortal": "ATCS Kab. Banyumas (Purwokerto)",
+    "protocol": "HLS",
+    "streamUrl": "https://cctv.dev.banyumaskab.go.id/cctv_simpang_sutoruman_barat/index.m3u8",
+    "snapshotUrl": null,
+    "latitude": -7.423226,
+    "longitude": 109.243957,
+    "refererHeader": "https://atcs.banyumaskab.go.id/",
+    "userAgentHeader": "Mozilla/5.0 (Linux; Android 15; Redmi Pad 2) AppleWebKit/537.36"
+  },
+  {
+    "id": "bms-cctv-simpang-sutosuman",
+    "name": "CCTV SIMPANG SUTOSUMAN",
+    "city": "Purwokerto / Banyumas",
+    "province": "Jawa Tengah",
+    "category": "STREET",
+    "tollRoadName": null,
+    "kmMarker": null,
+    "searchAliases": "purwokerto / banyumas jawa tengah cctv simpang sutosuman purwokerto banyumas atcs",
+    "sourcePortal": "ATCS Kab. Banyumas (Purwokerto)",
+    "protocol": "HLS",
+    "streamUrl": "https://cctv.dev.banyumaskab.go.id/cctv_simpang_sutosuman/index.m3u8",
+    "snapshotUrl": null,
+    "latitude": -7.427812,
+    "longitude": 109.243707,
     "refererHeader": "https://atcs.banyumaskab.go.id/",
     "userAgentHeader": "Mozilla/5.0 (Linux; Android 15; Redmi Pad 2) AppleWebKit/537.36"
   },
@@ -15912,7 +16056,7 @@
     "userAgentHeader": "Mozilla/5.0 (Linux; Android 15; Redmi Pad 2) AppleWebKit/537.36"
   },
   {
-    "id": "smg-414-15",
+    "id": "smg-414-14",
     "name": "BALAIKOTA",
     "city": "Semarang",
     "province": "Jawa Tengah",
@@ -15948,7 +16092,7 @@
     "userAgentHeader": "Mozilla/5.0 (Linux; Android 15; Redmi Pad 2) AppleWebKit/537.36"
   },
   {
-    "id": "smg-414-22",
+    "id": "smg-414-21",
     "name": "BERGOTA 360",
     "city": "Semarang",
     "province": "Jawa Tengah",
@@ -15966,7 +16110,7 @@
     "userAgentHeader": "Mozilla/5.0 (Linux; Android 15; Redmi Pad 2) AppleWebKit/537.36"
   },
   {
-    "id": "smg-414-26",
+    "id": "smg-414-25",
     "name": "BUNDARAN DIPONEGORO",
     "city": "Semarang",
     "province": "Jawa Tengah",
@@ -16002,7 +16146,7 @@
     "userAgentHeader": "Mozilla/5.0 (Linux; Android 15; Redmi Pad 2) AppleWebKit/537.36"
   },
   {
-    "id": "smg-414-19",
+    "id": "smg-414-18",
     "name": "Bea Cukai",
     "city": "Semarang",
     "province": "Jawa Tengah",
@@ -16020,7 +16164,7 @@
     "userAgentHeader": "Mozilla/5.0 (Linux; Android 15; Redmi Pad 2) AppleWebKit/537.36"
   },
   {
-    "id": "smg-414-31",
+    "id": "smg-414-30",
     "name": "Bukit Sari",
     "city": "Semarang",
     "province": "Jawa Tengah",
@@ -16038,7 +16182,7 @@
     "userAgentHeader": "Mozilla/5.0 (Linux; Android 15; Redmi Pad 2) AppleWebKit/537.36"
   },
   {
-    "id": "smg-414-35",
+    "id": "smg-414-34",
     "name": "Bundaran Madukoro",
     "city": "Semarang",
     "province": "Jawa Tengah",
@@ -16056,7 +16200,7 @@
     "userAgentHeader": "Mozilla/5.0 (Linux; Android 15; Redmi Pad 2) AppleWebKit/537.36"
   },
   {
-    "id": "smg-414-34",
+    "id": "smg-414-33",
     "name": "Counting Krapyak",
     "city": "Semarang",
     "province": "Jawa Tengah",
@@ -16128,7 +16272,7 @@
     "userAgentHeader": "Mozilla/5.0 (Linux; Android 15; Redmi Pad 2) AppleWebKit/537.36"
   },
   {
-    "id": "smg-414-24",
+    "id": "smg-414-23",
     "name": "Exit Tol Srondol",
     "city": "Semarang",
     "province": "Jawa Tengah",
@@ -16164,7 +16308,7 @@
     "userAgentHeader": "Mozilla/5.0 (Linux; Android 15; Redmi Pad 2) AppleWebKit/537.36"
   },
   {
-    "id": "smg-414-30",
+    "id": "smg-414-29",
     "name": "Fly Over Jatingaleh",
     "city": "Semarang",
     "province": "Jawa Tengah",
@@ -16200,25 +16344,7 @@
     "userAgentHeader": "Mozilla/5.0 (Linux; Android 15; Redmi Pad 2) AppleWebKit/537.36"
   },
   {
-    "id": "smg-414-13",
-    "name": "HANOMAN",
-    "city": "Semarang",
-    "province": "Jawa Tengah",
-    "category": "STREET",
-    "tollRoadName": null,
-    "kmMarker": null,
-    "searchAliases": "semarang jawa tengah hanoman pantau semar hanoman",
-    "sourcePortal": "Pantau Semar (Kota Semarang)",
-    "protocol": "HLS",
-    "streamUrl": "https://livepantau.semarangkota.go.id/6911d208-203f-4213-a27c-75b55913cb08/index.m3u8",
-    "snapshotUrl": null,
-    "latitude": -6.986629,
-    "longitude": 110.375085,
-    "refererHeader": "https://pantausemar.semarangkota.go.id/",
-    "userAgentHeader": "Mozilla/5.0 (Linux; Android 15; Redmi Pad 2) AppleWebKit/537.36"
-  },
-  {
-    "id": "smg-414-21",
+    "id": "smg-414-20",
     "name": "INDRAPRASTA-IMAM BONJOL",
     "city": "Semarang",
     "province": "Jawa Tengah",
@@ -16308,7 +16434,7 @@
     "userAgentHeader": "Mozilla/5.0 (Linux; Android 15; Redmi Pad 2) AppleWebKit/537.36"
   },
   {
-    "id": "smg-414-28",
+    "id": "smg-414-27",
     "name": "KALIGARANG",
     "city": "Semarang",
     "province": "Jawa Tengah",
@@ -16326,7 +16452,7 @@
     "userAgentHeader": "Mozilla/5.0 (Linux; Android 15; Redmi Pad 2) AppleWebKit/537.36"
   },
   {
-    "id": "smg-414-17",
+    "id": "smg-414-16",
     "name": "KALIWIRU",
     "city": "Semarang",
     "province": "Jawa Tengah",
@@ -16362,7 +16488,7 @@
     "userAgentHeader": "Mozilla/5.0 (Linux; Android 15; Redmi Pad 2) AppleWebKit/537.36"
   },
   {
-    "id": "smg-414-39",
+    "id": "smg-414-38",
     "name": "METRO JOHAR",
     "city": "Semarang",
     "province": "Jawa Tengah",
@@ -16398,7 +16524,7 @@
     "userAgentHeader": "Mozilla/5.0 (Linux; Android 15; Redmi Pad 2) AppleWebKit/537.36"
   },
   {
-    "id": "smg-414-38",
+    "id": "smg-414-37",
     "name": "MT Haryono",
     "city": "Semarang",
     "province": "Jawa Tengah",
@@ -16434,7 +16560,7 @@
     "userAgentHeader": "Mozilla/5.0 (Linux; Android 15; Redmi Pad 2) AppleWebKit/537.36"
   },
   {
-    "id": "smg-414-37",
+    "id": "smg-414-36",
     "name": "PEMUDA - GAJAHMADA",
     "city": "Semarang",
     "province": "Jawa Tengah",
@@ -16488,7 +16614,7 @@
     "userAgentHeader": "Mozilla/5.0 (Linux; Android 15; Redmi Pad 2) AppleWebKit/537.36"
   },
   {
-    "id": "smg-414-18",
+    "id": "smg-414-17",
     "name": "PUCANG GADING",
     "city": "Semarang",
     "province": "Jawa Tengah",
@@ -16506,7 +16632,7 @@
     "userAgentHeader": "Mozilla/5.0 (Linux; Android 15; Redmi Pad 2) AppleWebKit/537.36"
   },
   {
-    "id": "smg-414-33",
+    "id": "smg-414-32",
     "name": "Pasar Banyumanik",
     "city": "Semarang",
     "province": "Jawa Tengah",
@@ -16524,7 +16650,7 @@
     "userAgentHeader": "Mozilla/5.0 (Linux; Android 15; Redmi Pad 2) AppleWebKit/537.36"
   },
   {
-    "id": "smg-414-32",
+    "id": "smg-414-31",
     "name": "Patung Diponegoro 360",
     "city": "Semarang",
     "province": "Jawa Tengah",
@@ -16542,7 +16668,7 @@
     "userAgentHeader": "Mozilla/5.0 (Linux; Android 15; Redmi Pad 2) AppleWebKit/537.36"
   },
   {
-    "id": "smg-414-40",
+    "id": "smg-414-39",
     "name": "RUAS KERAPYAK",
     "city": "Semarang",
     "province": "Jawa Tengah",
@@ -16578,7 +16704,7 @@
     "userAgentHeader": "Mozilla/5.0 (Linux; Android 15; Redmi Pad 2) AppleWebKit/537.36"
   },
   {
-    "id": "smg-414-16",
+    "id": "smg-414-15",
     "name": "SIMPANG LIMA 1 360",
     "city": "Semarang",
     "province": "Jawa Tengah",
@@ -16614,7 +16740,7 @@
     "userAgentHeader": "Mozilla/5.0 (Linux; Android 15; Redmi Pad 2) AppleWebKit/537.36"
   },
   {
-    "id": "smg-414-23",
+    "id": "smg-414-22",
     "name": "SIMPANG THAMRIN",
     "city": "Semarang",
     "province": "Jawa Tengah",
@@ -16686,7 +16812,7 @@
     "userAgentHeader": "Mozilla/5.0 (Linux; Android 15; Redmi Pad 2) AppleWebKit/537.36"
   },
   {
-    "id": "smg-414-25",
+    "id": "smg-414-24",
     "name": "Simp Sukun",
     "city": "Semarang",
     "province": "Jawa Tengah",
@@ -16740,7 +16866,7 @@
     "userAgentHeader": "Mozilla/5.0 (Linux; Android 15; Redmi Pad 2) AppleWebKit/537.36"
   },
   {
-    "id": "smg-414-29",
+    "id": "smg-414-28",
     "name": "TLOGOSARI",
     "city": "Semarang",
     "province": "Jawa Tengah",
@@ -16758,7 +16884,7 @@
     "userAgentHeader": "Mozilla/5.0 (Linux; Android 15; Redmi Pad 2) AppleWebKit/537.36"
   },
   {
-    "id": "smg-414-27",
+    "id": "smg-414-26",
     "name": "TUGUMUDA",
     "city": "Semarang",
     "province": "Jawa Tengah",
@@ -16776,7 +16902,7 @@
     "userAgentHeader": "Mozilla/5.0 (Linux; Android 15; Redmi Pad 2) AppleWebKit/537.36"
   },
   {
-    "id": "smg-414-36",
+    "id": "smg-414-35",
     "name": "Tugumuda 2",
     "city": "Semarang",
     "province": "Jawa Tengah",
@@ -16794,7 +16920,7 @@
     "userAgentHeader": "Mozilla/5.0 (Linux; Android 15; Redmi Pad 2) AppleWebKit/537.36"
   },
   {
-    "id": "smg-414-20",
+    "id": "smg-414-19",
     "name": "Tugumuda 2 Wide",
     "city": "Semarang",
     "province": "Jawa Tengah",
@@ -16812,7 +16938,7 @@
     "userAgentHeader": "Mozilla/5.0 (Linux; Android 15; Redmi Pad 2) AppleWebKit/537.36"
   },
   {
-    "id": "smg-414-14",
+    "id": "smg-414-13",
     "name": "Tugumuda 3",
     "city": "Semarang",
     "province": "Jawa Tengah",
