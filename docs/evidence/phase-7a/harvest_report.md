@@ -1,6 +1,6 @@
 # Phase 7A — Laporan Harvest & Verifikasi Live Katalog PantauID v2
 
-- **Waktu Eksekusi:** `2026-12-02T02:42:29+00:00`
+- **Waktu Eksekusi:** `2026-12-03T21:18:32+00:00`
 - **Output Seed Aplikasi Android:** `app/src/main/assets/catalog_seed.json`
 - **Output Katalog Referensi v2:** `docs/catalog/pantauid_catalog_v2.json`
 - **Kebijakan Verifikasi:** Zero-Slop Strict Gate (`HTTPS` + `#EXTM3U` untuk `HLS`, `image/*` / `multipart` untuk `SNAPSHOT`/`MJPEG`)
@@ -9,48 +9,48 @@
 
 | Metrik | Jumlah |
 | --- | ---: |
-| Total Kandidat Unik Terkumpul (Discovered) | 1205 |
-| Kamera Terverifikasi Live pada Run Ini | 863 |
-| Kamera Dipertahankan dari Baseline (Preserved / Geo-Blocked) | 769 |
-| Kamera Baru Ditambahkan | 8 |
-| URL / Metadata Diperbarui | 29 |
+| Total Kandidat Unik Terkumpul (Discovered) | 1163 |
+| Kamera Terverifikasi Live pada Run Ini | 851 |
+| Kamera Dipertahankan dari Baseline (Preserved / Geo-Blocked) | 847 |
+| Kamera Baru Ditambahkan | 66 |
+| URL / Metadata Diperbarui | 45 |
 | Kamera Baseline Dipangkas (`--prune-dead`) | 0 |
-| **Total Katalog Final (`pantauid_catalog_v2.json`)** | **1632** |
-| Ditolak Verifikasi Live pada Run Ini (404/403/Timeout/HTML/Empty) | 334 |
+| **Total Katalog Final (`pantauid_catalog_v2.json`)** | **1698** |
+| Ditolak Verifikasi Live pada Run Ini (404/403/Timeout/HTML/Empty) | 304 |
 | Dilewati karena HTTP Cleartext Only (`http://` non-HTTPS) | 0 |
-| Menggunakan Koordinat Pusat Kota Fallback (Portal tanpa GPS) | 0 |
+| Menggunakan Koordinat Pusat Kota Fallback (Portal tanpa GPS) | 1 |
 
 ### Distribusi Kategori & Protokol (Live)
 
-- **STREET (Jalan Kota/Kabupaten):** 931
+- **STREET (Jalan Kota/Kabupaten):** 997
 - **TOLL (Jalan Tol Pulau Jawa):** 700
 - **PUBLIC_FACILITY / QA Seed:** 1
-- **Protokol:** `HLS` = 1623, `SNAPSHOT` = 8, `MJPEG` = 1
+- **Protokol:** `HLS` = 1689, `SNAPSHOT` = 8, `MJPEG` = 1
 
 ## Cakupan Portal Kota & Kabupaten (Terurut Provinsi)
 
 | Provinsi | Portal Sumber | Status | Ditemukan | Live | Gagal / Catatan |
 | --- | --- | --- | ---: | ---: | --- |
-| Banten | [Dishub Kab. Tangerang](https://cctv-dishub.tangerangkab.go.id/cctv-map) | OK | 30 | **28** | HTTP_404:2 |
-| Banten | [Diskominfo Kota Serang](https://cctv.serangkota.go.id/api/cctv) | OK | 23 | **1** | HTTP_404:22 |
-| DI Yogyakarta | [CCTV JogjaKota (ATCS Yogyakarta)](https://cctv.jogjakota.go.id/) | OK | 150 | **148** | HTTP_404:1 |
+| Banten | [Dishub Kab. Tangerang](https://cctv-dishub.tangerangkab.go.id/cctv-map) | HTTP_502 | 0 | **0** | - |
+| Banten | [Diskominfo Kota Serang](https://cctv.serangkota.go.id/api/cctv) | OK | 23 | **7** | HTTP_404:16 |
+| DI Yogyakarta | [CCTV JogjaKota (ATCS Yogyakarta)](https://cctv.jogjakota.go.id/) | OK | 147 | **145** | HTTP_404:1 |
 | DKI Jakarta | [Mux Test Streams (QA Anchor)](https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8) | OK | 1 | **1** | - |
 | Jawa Barat | [ATCS Kota Tasikmalaya](https://atcs.tasikmalayakota.go.id/) | OK | 20 | **19** | HTTP_404:1 |
-| Jawa Barat | [BSW Kota Bogor](https://bsw.kotabogor.go.id/cctv) | OK | 123 | **114** | HTTP_404:9 |
+| Jawa Barat | [BSW Kota Bogor](https://bsw.kotabogor.go.id/cctv) | OK | 124 | **98** | HTTP_404:26 |
 | Jawa Barat | [Bekasi Kota CCTV (Adudondang)](https://adudondang.bekasikota.go.id/cctv.json) | OK | 24 | **0** | TIMEOUT:24 |
-| Jawa Barat | [CCTV Kab. Garut](https://cctv.garutkab.go.id/api/public/cameras) | OK | 17 | **17** | - |
-| Jawa Barat | [CCTV Kab. Indramayu](https://cctv.indramayukab.go.id/) | OK | 48 | **44** | TIMEOUT:4 |
+| Jawa Barat | [CCTV Kab. Garut](https://cctv.garutkab.go.id/api/public/cameras) | JSON_ERROR:Expecting value | 0 | **0** | - |
+| Jawa Barat | [CCTV Kab. Indramayu](https://cctv.indramayukab.go.id/) | OK | 55 | **52** | TIMEOUT:3 |
 | Jawa Barat | [CCTV Kota Cirebon](https://cctv.cirebonkota.go.id/api/status) | OK | 23 | **18** | HTTP_404:5 |
-| Jawa Barat | [Dishub Kota Depok](https://dishub.depok.go.id/cctv) | OK | 66 | **38** | EMPTY_BODY:2, NON_MEDIA_HTML:26 |
-| Jawa Barat | [Pelindung Bandung (ATCS Kota Bandung)](https://pelindung.bandung.go.id:8443/api/cek) | OK | 436 | **290** | CONN_ERROR:6, HTTP_404:134, NON_MEDIA_HTML:4 |
-| Jawa Tengah | [ATCS Kab. Banyumas (Purwokerto)](https://atcs.banyumaskab.go.id/) | OK | 32 | **25** | HTTP_404:6, TIMEOUT:1 |
+| Jawa Barat | [Dishub Kota Depok](https://dishub.depok.go.id/cctv) | OK | 66 | **39** | EMPTY_BODY:2, NON_MEDIA_HTML:25 |
+| Jawa Barat | [Pelindung Bandung (ATCS Kota Bandung)](https://pelindung.bandung.go.id:8443/api/cek) | OK | 436 | **296** | CONN_ERROR:11, HTTP_404:127 |
+| Jawa Tengah | [ATCS Kab. Banyumas (Purwokerto)](https://atcs.banyumaskab.go.id/) | OK | 32 | **20** | HTTP_404:6, HTTP_500:1, TIMEOUT:5 |
 | Jawa Tengah | [CCRoom Dishub Surakarta (Snapshot JPEG)](https://ccroom-dishub.surakarta.go.id/cctv) | OK | 6 | **6** | - | Portal CCROOM Surakarta hanya mengekspos live thumbnail JPEG (/thumb.jpg); pemutar video WebRTC internal tidak terbuka sebagai HLS publik. |
 | Jawa Tengah | [CCTV Kab. Kendal (MJPEG/Snapshot)](https://cctv.kendalkab.go.id/api/health) | OK | 6 | **3** | HTTP_502:3 |
 | Jawa Tengah | [CCTV Kab. Pekalongan](https://cctv.pekalongankab.go.id/cctv-json) | JSON_ERROR:Expecting value | 0 | **0** | - |
 | Jawa Tengah | [CCTV Kab. Pemalang](https://cctv.pemalangkab.go.id/) | HTTP_403 | 0 | **0** | - |
-| Jawa Tengah | [CCTV Kota Magelang](https://cctv.magelangkota.go.id/map) | OK | 96 | **27** | HTTP_404:8, HTTP_502:53, TIMEOUT:3 |
-| Jawa Tengah | [CCTV Kota Salatiga](https://cctv.salatiga.go.id/) | OK | 36 | **34** | TIMEOUT:2 |
-| Jawa Tengah | [Pantau Semar (Kota Semarang)](https://pantausemar.semarangkota.go.id/) | OK | 68 | **50** | HTTP_404:16, TIMEOUT:2 |
+| Jawa Tengah | [CCTV Kota Magelang](https://cctv.magelangkota.go.id/map) | OK | 96 | **74** | HTTP_404:14, TIMEOUT:3 |
+| Jawa Tengah | [CCTV Kota Salatiga](https://cctv.salatiga.go.id/) | OK | 36 | **28** | TIMEOUT:8 |
+| Jawa Tengah | [Pantau Semar (Kota Semarang)](https://pantausemar.semarangkota.go.id/) | OK | 68 | **45** | HTTP_404:23 |
 
 ### Jumlah Kamera Live per Kota/Kabupaten (Non-Tol)
 
@@ -58,19 +58,19 @@
 | --- | --- | ---: |
 | Banten | Kab. Tangerang | **30** |
 | Banten | Serang | **7** |
-| DI Yogyakarta | Yogyakarta | **148** |
+| DI Yogyakarta | Yogyakarta | **149** |
 | DKI Jakarta | Jakarta | **1** |
-| Jawa Barat | Bandung | **297** |
+| Jawa Barat | Bandung | **305** |
 | Jawa Barat | Bekasi | **24** |
 | Jawa Barat | Cirebon | **18** |
-| Jawa Barat | Depok | **38** |
+| Jawa Barat | Depok | **40** |
 | Jawa Barat | Garut | **17** |
-| Jawa Barat | Indramayu | **46** |
-| Jawa Barat | Kota Bogor | **114** |
+| Jawa Barat | Indramayu | **53** |
+| Jawa Barat | Kota Bogor | **115** |
 | Jawa Barat | Tasikmalaya | **19** |
 | Jawa Tengah | Kab. Pekalongan | **16** |
 | Jawa Tengah | Kendal | **3** |
-| Jawa Tengah | Magelang | **27** |
+| Jawa Tengah | Magelang | **74** |
 | Jawa Tengah | Pemalang | **10** |
 | Jawa Tengah | Purwokerto / Banyumas | **25** |
 | Jawa Tengah | Salatiga | **34** |
