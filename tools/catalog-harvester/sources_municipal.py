@@ -9,7 +9,9 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 from typing import Any
 from urllib.parse import parse_qs, urljoin, urlsplit
 
+from auto_discovery import discover_java_public_cctv
 from http_utils import fetch_json, fetch_text, new_cookie_opener
+from sources_java_adapters import collect_dedicated_java_adapters
 from models import (
     CatalogEntry,
     PortalStats,
@@ -954,6 +956,15 @@ def collect_all_municipal_candidates() -> tuple[list[CatalogEntry], dict[str, Po
             entries, stats = fut.result()
             all_entries.extend(entries)
             stats_map[stats.portal_name] = stats
+
+    adapter_entries, adapter_stats = collect_dedicated_java_adapters()
+    all_entries.extend(adapter_entries)
+    stats_map.update(adapter_stats)
+
+    discovered_entries, discovered_stats = discover_java_public_cctv()
+    all_entries.extend(discovered_entries)
+    for d_stat in discovered_stats:
+        stats_map[d_stat.portal_name] = d_stat
 
     unavailable = collect_unavailable_portal_logs()
     return all_entries, stats_map, unavailable
