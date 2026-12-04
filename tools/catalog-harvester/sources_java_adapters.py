@@ -9,6 +9,7 @@ from urllib.parse import urljoin
 
 from http_utils import fetch_json
 from sources_east_java_adapters import collect_east_java_adapters
+from sources_west_central_java_adapters import collect_west_central_java_adapters
 from models import (
     CatalogEntry,
     PortalStats,
@@ -240,4 +241,8 @@ def collect_dedicated_java_adapters() -> tuple[list[CatalogEntry], dict[str, Por
     ej_entries, ej_stats = collect_east_java_adapters()
     all_entries.extend(ej_entries)
     stats_map.update(ej_stats)
+
+    wc_entries, wc_stats = collect_west_central_java_adapters()
+    all_entries.extend(wc_entries)
+    stats_map.update(wc_stats)
     return all_entries, stats_map
