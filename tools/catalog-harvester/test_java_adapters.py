@@ -118,8 +118,8 @@ class JavaAdaptersTest(unittest.TestCase):
             )
         )
         legacy_fn_names = [
-            "harvest_yogyakarta", "harvest_bandung", "harvest_semarang", "harvest_magelang",
-            "harvest_tasikmalaya", "harvest_cirebon", "harvest_depok", "harvest_bekasi",
+            "harvest_yogyakarta", "harvest_bandung", "harvest_magelang", "harvest_tasikmalaya",
+            "harvest_depok", "harvest_bekasi",
             "harvest_kab_tangerang", "harvest_kota_serang", "harvest_kota_bogor", "harvest_garut",
             "harvest_indramayu", "harvest_banyumas", "harvest_salatiga", "harvest_pekalongan_kab",
             "harvest_pemalang", "harvest_solo", "harvest_kendal",
@@ -140,6 +140,13 @@ class JavaAdaptersTest(unittest.TestCase):
             )
         )
         patchers.append(patch.object(sources_municipal, "discover_java_public_cctv", return_value=([], [])))
+        patchers.append(
+            patch.object(
+                sources_municipal,
+                "harvest_lebak",
+                return_value=([], PortalStats("CCTV Kab. Lebak", "https://cctv.lebakkab.go.id/api/public/cameras", "Banten", "STREET", "OK")),
+            )
+        )
         patchers.append(patch.object(sources_municipal, "collect_unavailable_portal_logs", return_value=[]))
 
         for p in patchers:
@@ -153,6 +160,8 @@ class JavaAdaptersTest(unittest.TestCase):
         self.assertEqual(len(entries), 1)
         self.assertEqual(entries[0].id, "kebumen-2")
         self.assertIn("CCTV Kab. Kebumen", stats_map)
+        self.assertNotIn("harvest_semarang", vars(sources_municipal))
+        self.assertNotIn("harvest_cirebon", vars(sources_municipal))
 
 
 if __name__ == "__main__":

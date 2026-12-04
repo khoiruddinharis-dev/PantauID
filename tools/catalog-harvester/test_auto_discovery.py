@@ -236,10 +236,10 @@ class AutoDiscoveryTest(unittest.TestCase):
             discovered_count=1,
         )
 
-        # Patch all 19 legacy harvesters & unavailable probes to stay 100% offline
+        # Patch all 17 remaining legacy harvesters, Lebak, and probes to stay offline
         legacy_fn_names = [
-            "harvest_yogyakarta", "harvest_bandung", "harvest_semarang", "harvest_magelang",
-            "harvest_tasikmalaya", "harvest_cirebon", "harvest_depok", "harvest_bekasi",
+            "harvest_yogyakarta", "harvest_bandung", "harvest_magelang", "harvest_tasikmalaya",
+            "harvest_depok", "harvest_bekasi",
             "harvest_kab_tangerang", "harvest_kota_serang", "harvest_kota_bogor", "harvest_garut",
             "harvest_indramayu", "harvest_banyumas", "harvest_salatiga", "harvest_pekalongan_kab",
             "harvest_pemalang", "harvest_solo", "harvest_kendal",
@@ -254,6 +254,13 @@ class AutoDiscoveryTest(unittest.TestCase):
         ]
         patchers.append(patch.object(sources_municipal, "collect_unavailable_portal_logs", return_value=[]))
         patchers.append(patch.object(sources_municipal, "collect_dedicated_java_adapters", return_value=([], {})))
+        patchers.append(
+            patch.object(
+                sources_municipal,
+                "harvest_lebak",
+                return_value=([], PortalStats("CCTV Kab. Lebak", "https://cctv.lebakkab.go.id/api/public/cameras", "Banten", "STREET", "OK")),
+            )
+        )
         patchers.append(
             patch.object(
                 sources_municipal,
@@ -275,6 +282,8 @@ class AutoDiscoveryTest(unittest.TestCase):
         self.assertEqual(unavailable, [])
         self.assertTrue(is_java_coord(-7.2655, 112.7501))
         self.assertFalse(is_java_coord(0.0, 0.0))
+        self.assertNotIn("harvest_semarang", vars(sources_municipal))
+        self.assertNotIn("harvest_cirebon", vars(sources_municipal))
 
 
 if __name__ == "__main__":

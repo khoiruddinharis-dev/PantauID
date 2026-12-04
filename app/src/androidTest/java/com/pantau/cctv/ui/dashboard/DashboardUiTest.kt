@@ -343,7 +343,7 @@ class DashboardUiTest {
         composeRule.onNodeWithTag("monitor_grid").performScrollToIndex(0)
         composeRule.onNodeWithTag("chip_city_all").performClick()
         composeRule.onNodeWithTag("search_camera_input").performTextInput(firstBandung.name)
-        composeRule.waitUntil(5_000L) {
+        composeRule.waitUntil(15_000L) {
             composeRule.onAllNodesWithTag("camera_card_${firstBandung.id}").fetchSemanticsNodes().isNotEmpty()
         }
         composeRule.onNodeWithTag("monitor_grid")

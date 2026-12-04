@@ -13,6 +13,11 @@ from report import build_harvest_report
 from sources_municipal import collect_all_municipal_candidates
 from sources_tolls import collect_java_toll_candidates
 from verifier import verify_candidates_batch
+from lebak_streams import (
+    is_lebak_camera_entry,
+    prefer_one_lebak_stream_per_camera,
+    retain_baseline_ids_for_live_lebak,
+)
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 SEED_OUTPUT_PATH = REPO_ROOT / "app" / "src" / "main" / "assets" / "catalog_seed.json"
@@ -59,9 +64,15 @@ def main(argv: list[str] | None = None) -> int:
     args = parse_args(argv)
     preserve_existing = not args.prune_dead
 
-    baseline_entries = load_baseline_catalog(V2_OUTPUT_PATH)
+    loaded_baseline = load_baseline_catalog(V2_OUTPUT_PATH)
+    baseline_entries = prefer_one_lebak_stream_per_camera(loaded_baseline)
+    baseline_lebak_before = sum(is_lebak_camera_entry(entry) for entry in loaded_baseline)
+    baseline_lebak_after = sum(is_lebak_camera_entry(entry) for entry in baseline_entries)
+    if len(loaded_baseline) - baseline_lebak_before != len(baseline_entries) - baseline_lebak_after:
+        raise RuntimeError("Lebak canonicalization changed non-Lebak baseline entries")
     print(
-        f"[0/4] Baseline loaded: {len(baseline_entries)} entries | mode="
+        f"[0/4] Baseline loaded: {len(loaded_baseline)} entries | "
+        f"Lebak physical streams canonicalized {baseline_lebak_before}->{baseline_lebak_after} | mode="
         f"{'preserve-existing' if preserve_existing else 'prune-dead'}",
         flush=True,
     )
@@ -94,6 +105,8 @@ def main(argv: list[str] | None = None) -> int:
         https_only=True,
         max_per_host=16,
     )
+    live_entries = prefer_one_lebak_stream_per_camera(live_entries)
+    live_entries = retain_baseline_ids_for_live_lebak(live_entries, baseline_entries)
     print(f"      Live verified cameras in this run: {len(live_entries)}", flush=True)
 
     merged_entries, merge_stats = merge_catalog_with_baseline(
