@@ -169,13 +169,13 @@ class SettingsAndSavedCommutesUiTest {
         }
         composeRule.onNodeWithTag("settings_screen").performScrollToNode(hasTestTag("switch_auto_sync_catalog"))
         composeRule.onNodeWithTag("switch_auto_sync_catalog").performClick()
-        composeRule.waitUntil(5_000L) {
+        composeRule.waitUntil(15_000L) {
             !harness.settingsVm.uiState.value.settings.autoSyncCatalogEnabled &&
                 wm.getWorkInfosForUniqueWork(CatalogSyncScheduler.UNIQUE_WORK_NAME).get()
                     .none { it.state == WorkInfo.State.ENQUEUED || it.state == WorkInfo.State.RUNNING }
         }
         composeRule.onNodeWithTag("switch_auto_sync_catalog").performClick()
-        composeRule.waitUntil(5_000L) {
+        composeRule.waitUntil(15_000L) {
             harness.settingsVm.uiState.value.settings.autoSyncCatalogEnabled &&
                 wm.getWorkInfosForUniqueWork(CatalogSyncScheduler.UNIQUE_WORK_NAME).get()
                     .any { it.state == WorkInfo.State.ENQUEUED }

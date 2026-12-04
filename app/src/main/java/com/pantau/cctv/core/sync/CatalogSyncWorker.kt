@@ -9,6 +9,7 @@ import com.pantau.cctv.di.AppContainer
 import com.pantau.cctv.di.DefaultAppContainer
 import java.text.NumberFormat
 import java.util.Locale
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.first
 
 /**
@@ -31,24 +32,29 @@ class CatalogSyncWorker(
             return Result.success()
         }
 
-        return when (val res = container.cameraRepository.syncFromRemoteUrl(url)) {
-            is AppResult.Success -> {
-                val countFormatted = NumberFormat.getIntegerInstance(Locale.forLanguageTag("id-ID")).format(res.value)
-                val summary = "$countFormatted kamera aktif · Berhasil"
-                container.appSettingsRepository.recordCatalogSyncStatus(System.currentTimeMillis(), summary)
-                logger.info(TAG, "Daily WorkManager catalog sync completed: $summary")
-                Result.success()
+        return try {
+            when (val res = container.cameraRepository.syncFromRemoteUrl(url)) {
+                is AppResult.Success -> {
+                    val countFormatted = NumberFormat.getIntegerInstance(Locale.forLanguageTag("id-ID")).format(res.value)
+                    val summary = "$countFormatted kamera aktif · Berhasil"
+                    container.appSettingsRepository.recordCatalogSyncStatus(System.currentTimeMillis(), summary)
+                    logger.info(TAG, "Daily WorkManager catalog sync completed: $summary")
+                    Result.success()
+                }
+                is AppResult.Failure -> {
+                    val summary = "Gagal: ${res.error.message}"
+                    container.appSettingsRepository.recordCatalogSyncStatus(System.currentTimeMillis(), summary)
+                    logger.warn(
+                        TAG,
+                        "Daily WorkManager catalog sync failed (attempt=$runAttemptCount): ${res.error.message}",
+                        res.error.cause
+                    )
+                    if (runAttemptCount < MAX_RETRIES) Result.retry() else Result.failure()
+                }
             }
-            is AppResult.Failure -> {
-                val summary = "Gagal: ${res.error.message}"
-                container.appSettingsRepository.recordCatalogSyncStatus(System.currentTimeMillis(), summary)
-                logger.warn(
-                    TAG,
-                    "Daily WorkManager catalog sync failed (attempt=$runAttemptCount): ${res.error.message}",
-                    res.error.cause
-                )
-                if (runAttemptCount < MAX_RETRIES) Result.retry() else Result.failure()
-            }
+        } catch (ce: CancellationException) {
+            logger.info(TAG, "Daily WorkManager catalog sync cancelled")
+            throw ce
         }
     }
 

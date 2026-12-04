@@ -18,7 +18,6 @@ import com.pantau.cctv.domain.model.SmartCameraSearchEngine
 import com.pantau.cctv.domain.repository.CameraRepository
 import com.pantau.cctv.domain.repository.HealthRefreshSummary
 import com.pantau.cctv.domain.repository.ManualCameraInput
-import java.io.IOException
 import java.util.UUID
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
@@ -26,7 +25,6 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
-import okhttp3.Request
 
 /**
  * Room-backed repository handling transactional v2 catalog seeding/upgrades,
@@ -150,19 +148,9 @@ class CatalogSyncRepository(
             return@withContext AppResult.Failure(AppError.Validation("URL katalog tidak valid: $url"))
         }
 
-        val payload = try {
-            val request = Request.Builder().url(trimmedUrl).get().build()
-            okHttpClient.newCall(request).execute().use { response ->
-                if (!response.isSuccessful) {
-                    val msg = "Remote catalog HTTP ${response.code}"
-                    logger.warn(TAG, msg)
-                    return@withContext AppResult.Failure(AppError.Network(msg, response.code))
-                }
-                response.body?.string().orEmpty()
-            }
-        } catch (e: IOException) {
-            logger.error(TAG, "Network error syncing remote catalog from $trimmedUrl", e)
-            return@withContext AppResult.Failure(AppError.Network("Network error: ${e.message}", null, e))
+        val payload = when (val fetched = fetchRemoteCatalogBody(okHttpClient, trimmedUrl, logger, TAG)) {
+            is AppResult.Failure -> return@withContext fetched
+            is AppResult.Success -> fetched.value
         }
 
         when (val parsed = catalogParser.parse(payload)) {
