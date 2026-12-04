@@ -26,6 +26,7 @@ import com.pantau.cctv.feature.maproute.MapLibreStyleHelper.OSM_RASTER_STYLE_JSO
 import com.pantau.cctv.feature.maproute.MapLibreStyleHelper.STREET_CAMERAS_LAYER_ID
 import com.pantau.cctv.feature.maproute.MapLibreStyleHelper.TOLL_CAMERAS_LAYER_ID
 import org.maplibre.android.MapLibre
+import org.maplibre.android.camera.CameraUpdateFactory
 import org.maplibre.android.maps.MapLibreMap
 import org.maplibre.android.maps.MapLibreMapOptions
 import org.maplibre.android.maps.MapView
@@ -97,8 +98,20 @@ internal fun MapLibreRouteCanvas(
                     collectLayerHits(map, touchRect, TOLL_CAMERAS_LAYER_ID, MapPinLayerPriority.TOLL, lookup, hits)
                     collectLayerHits(map, touchRect, STREET_CAMERAS_LAYER_ID, MapPinLayerPriority.STREET, lookup, hits)
                     val resolved = MapCameraSelectionResolver.resolveSelection(hits, tapPt.x, tapPt.y, density)
-                    currentOnTap(resolved)
-                    resolved != null || currentHasPreview
+                    if (resolved != null) {
+                        currentOnTap(resolved)
+                        true
+                    } else {
+                        val clusterTarget = MapLibreClusterHelper.resolveClusterTapLatLng(map, touchRect)
+                        if (clusterTarget != null) {
+                            val nextZoom = MapLibreClusterHelper.computeClusterTapTargetZoom(map.cameraPosition.zoom)
+                            map.animateCamera(CameraUpdateFactory.newLatLngZoom(clusterTarget, nextZoom), 300)
+                            true
+                        } else {
+                            currentOnTap(null)
+                            currentHasPreview
+                        }
+                    }
                 }.also { map.addOnMapClickListener(it) }
                 mapHolder.longClickListener = MapLibreMap.OnMapLongClickListener { latLng ->
                     currentOnLongClick(GeoPoint(latLng.latitude, latLng.longitude))

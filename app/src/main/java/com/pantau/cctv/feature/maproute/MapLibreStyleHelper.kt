@@ -10,8 +10,12 @@ import org.maplibre.android.style.expressions.Expression
 internal object MapLibreStyleHelper {
     const val STREET_CAMERAS_SOURCE_ID = "pantau-street-cameras-src"
     const val STREET_CAMERAS_LAYER_ID = "pantau-street-cameras-layer"
+    const val STREET_CLUSTER_LAYER_ID = "pantau-street-cluster-layer"
+    const val STREET_CLUSTER_COUNT_LAYER_ID = "pantau-street-cluster-count-layer"
     const val TOLL_CAMERAS_SOURCE_ID = "pantau-toll-cameras-src"
     const val TOLL_CAMERAS_LAYER_ID = "pantau-toll-cameras-layer"
+    const val TOLL_CLUSTER_LAYER_ID = "pantau-toll-cluster-layer"
+    const val TOLL_CLUSTER_COUNT_LAYER_ID = "pantau-toll-cluster-count-layer"
     const val SELECTED_CAMERA_SOURCE_ID = "pantau-selected-camera-src"
     const val SELECTED_CAMERA_LAYER_ID = "pantau-selected-camera-layer"
     const val ROUTE_SOURCE_ID = "pantau-route-src"

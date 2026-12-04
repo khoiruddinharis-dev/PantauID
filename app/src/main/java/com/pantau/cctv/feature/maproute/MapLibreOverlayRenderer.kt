@@ -53,26 +53,30 @@ internal object MapLibreOverlayRenderer {
     fun setupVectorLayers(style: Style) {
         val radiusExpr = MapLibreStyleHelper.zoomScaledCircleRadiusExpression()
         val strokeExpr = MapLibreStyleHelper.zoomScaledStrokeWidthExpression()
+        val clusterOpts = MapLibreClusterHelper.createClusterGeoJsonOptions()
+        val unclusteredFilter = MapLibreClusterHelper.unclusteredPointFilter()
 
-        style.addSource(GeoJsonSource(STREET_CAMERAS_SOURCE_ID))
+        style.addSource(GeoJsonSource(STREET_CAMERAS_SOURCE_ID, clusterOpts))
         style.addLayer(
             CircleLayer(STREET_CAMERAS_LAYER_ID, STREET_CAMERAS_SOURCE_ID).withProperties(
                 PropertyFactory.circleRadius(radiusExpr),
                 PropertyFactory.circleColor("#4F6D8A"),
                 PropertyFactory.circleStrokeWidth(strokeExpr),
                 PropertyFactory.circleStrokeColor("#FFFFFF")
-            )
+            ).withFilter(unclusteredFilter)
         )
 
-        style.addSource(GeoJsonSource(TOLL_CAMERAS_SOURCE_ID))
+        style.addSource(GeoJsonSource(TOLL_CAMERAS_SOURCE_ID, clusterOpts))
         style.addLayer(
             CircleLayer(TOLL_CAMERAS_LAYER_ID, TOLL_CAMERAS_SOURCE_ID).withProperties(
                 PropertyFactory.circleRadius(radiusExpr),
                 PropertyFactory.circleColor("#EA580C"),
                 PropertyFactory.circleStrokeWidth(strokeExpr),
                 PropertyFactory.circleStrokeColor("#FFFFFF")
-            )
+            ).withFilter(unclusteredFilter)
         )
+
+        MapLibreClusterHelper.setupClusterLayers(style)
 
         style.addSource(GeoJsonSource(ROUTE_SOURCE_ID))
         style.addLayer(
