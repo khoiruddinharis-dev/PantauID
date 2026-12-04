@@ -8,6 +8,7 @@ from typing import Any
 from urllib.parse import urljoin
 
 from http_utils import fetch_json
+from sources_east_java_adapters import collect_east_java_adapters
 from models import (
     CatalogEntry,
     PortalStats,
@@ -235,4 +236,8 @@ def collect_dedicated_java_adapters() -> tuple[list[CatalogEntry], dict[str, Por
             entries, stats = fut.result()
             all_entries.extend(entries)
             stats_map[stats.portal_name] = stats
+
+    ej_entries, ej_stats = collect_east_java_adapters()
+    all_entries.extend(ej_entries)
+    stats_map.update(ej_stats)
     return all_entries, stats_map
