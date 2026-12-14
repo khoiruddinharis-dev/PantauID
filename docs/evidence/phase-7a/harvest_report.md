@@ -1,6 +1,6 @@
 # Phase 7A — Laporan Harvest & Verifikasi Live Katalog PantauID v2
 
-- **Waktu Eksekusi:** `2026-12-13T09:24:39+00:00`
+- **Waktu Eksekusi:** `2026-12-14T09:51:11+00:00`
 - **Output Seed Aplikasi Android:** `app/src/main/assets/catalog_seed.json`
 - **Output Katalog Referensi v2:** `docs/catalog/pantauid_catalog_v2.json`
 - **Kebijakan Verifikasi:** Zero-Slop Strict Gate (`HTTPS` + `#EXTM3U` untuk `HLS`, `image/*` / `multipart` untuk `SNAPSHOT`/`MJPEG`)
@@ -9,34 +9,34 @@
 
 | Metrik | Jumlah |
 | --- | ---: |
-| Total Kandidat Unik Terkumpul (Discovered) | 1080 |
-| Kamera Terverifikasi Live pada Run Ini | 806 |
-| Kamera Dipertahankan dari Baseline (Preserved / Geo-Blocked) | 1103 |
+| Total Kandidat Unik Terkumpul (Discovered) | 1085 |
+| Kamera Terverifikasi Live pada Run Ini | 514 |
+| Kamera Dipertahankan dari Baseline (Preserved / Geo-Blocked) | 1397 |
 | Kamera Baru Ditambahkan | 3 |
-| URL / Metadata Diperbarui | 48 |
+| URL / Metadata Diperbarui | 5 |
 | Kamera Baseline Dipangkas (`--prune-dead`) | 0 |
-| **Total Katalog Final (`pantauid_catalog_v2.json`)** | **1909** |
-| Ditolak Verifikasi Live pada Run Ini (404/403/Timeout/HTML/Empty) | 601 |
+| **Total Katalog Final (`pantauid_catalog_v2.json`)** | **1911** |
+| Ditolak Verifikasi Live pada Run Ini (404/403/Timeout/HTML/Empty) | 895 |
 | Dilewati karena HTTP Cleartext Only (`http://` non-HTTPS) | 0 |
 | Menggunakan Koordinat Pusat Kota Fallback (Portal tanpa GPS) | 0 |
 
 ### Distribusi Kategori & Protokol (Live)
 
-- **STREET (Jalan Kota/Kabupaten):** 1174
+- **STREET (Jalan Kota/Kabupaten):** 1176
 - **TOLL (Jalan Tol Pulau Jawa):** 734
 - **PUBLIC_FACILITY / QA Seed:** 1
-- **Protokol:** `HLS` = 1899, `SNAPSHOT` = 8, `MJPEG` = 2
+- **Protokol:** `HLS` = 1901, `SNAPSHOT` = 8, `MJPEG` = 2
 
 ## Cakupan Portal Kota & Kabupaten (Terurut Provinsi)
 
 | Provinsi | Portal Sumber | Status | Ditemukan | Live | Gagal / Catatan |
 | --- | --- | --- | ---: | ---: | --- |
-| Banten | [CCTV Kab. Lebak](https://cctv.lebakkab.go.id/api/public/cameras) | OK | 15 | **8** | HTTP_500:1, TIMEOUT:6 |
+| Banten | [CCTV Kab. Lebak](https://cctv.lebakkab.go.id/api/public/cameras) | OK | 15 | **6** | HTTP_500:1, TIMEOUT:8 |
 | Banten | [Dishub Kab. Tangerang](https://cctv-dishub.tangerangkab.go.id/cctv-map) | PARSE_ERROR | 0 | **0** | - |
 | Banten | [Diskominfo Kota Serang](https://cctv.serangkota.go.id/api/cctv) | OK | 23 | **7** | HTTP_404:16 |
 | DI Yogyakarta | [CCTV / ATCS Kab. Bantul](https://cctv.bantulkab.go.id/) | UNREACHABLE | 0 | **0** | - | https://cctv.bantulkab.go.id/: URLError(gaierror(-2, 'Name or service not known')); https://atcs.bantulkab.go.id/: URLError(gaierror(-2, 'Name or service not known')) |
 | DI Yogyakarta | [CCTV / ATCS Kab. Sleman](https://cctv.slemankab.go.id/) | UNREACHABLE | 0 | **0** | - | https://cctv.slemankab.go.id/: URLError(gaierror(-5, 'No address associated with hostname')); https://atcs.slemankab.go.id/: URLError(gaierror(-5, 'No address associated with hostname')) |
-| DI Yogyakarta | [CCTV JogjaKota (ATCS Yogyakarta)](https://cctv.jogjakota.go.id/) | OK | 152 | **148** | HTTP_404:3 |
+| DI Yogyakarta | [CCTV JogjaKota (ATCS Yogyakarta)](https://cctv.jogjakota.go.id/) | OK | 155 | **152** | HTTP_404:2 |
 | DI Yogyakarta | [CCTV Kab. Gunungkidul](https://cctv.gunungkidulkab.go.id/) | UNREACHABLE | 0 | **0** | - | https://cctv.gunungkidulkab.go.id/: URLError(gaierror(-2, 'Name or service not known')) |
 | DI Yogyakarta | [CCTV Kab. Kulon Progo](https://cctv.kulonprogokab.go.id/) | UNREACHABLE | 0 | **0** | - | https://cctv.kulonprogokab.go.id/: URLError(gaierror(-2, 'Name or service not known')) |
 | DKI Jakarta | [Mux Test Streams (QA Anchor)](https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8) | OK | 1 | **1** | - |
@@ -47,16 +47,16 @@
 | Jawa Barat | [CCTV Kab. Ciamis](https://cctv.ciamiskab.go.id/) | UNREACHABLE | 0 | **0** | - | https://cctv.ciamiskab.go.id/: URLError(gaierror(-2, 'Name or service not known')) |
 | Jawa Barat | [CCTV Kab. Cianjur](https://cctv.cianjurkab.go.id/) | UNREACHABLE | 0 | **0** | - | https://cctv.cianjurkab.go.id/: URLError(gaierror(-5, 'No address associated with hostname')) |
 | Jawa Barat | [CCTV Kab. Garut](https://cctv.garutkab.go.id/api/public/cameras) | JSON_ERROR:Expecting value | 0 | **0** | - |
-| Jawa Barat | [CCTV Kab. Indramayu](https://cctv.indramayukab.go.id/) | OK | 55 | **51** | TIMEOUT:4 |
+| Jawa Barat | [CCTV Kab. Indramayu](https://cctv.indramayukab.go.id/) | OK | 55 | **49** | TIMEOUT:6 |
 | Jawa Barat | [CCTV Kab. Kuningan](https://cctv.kuningankab.go.id/) | OK | 2 | **0** | HTTP_404:2 |
 | Jawa Barat | [CCTV Kab. Majalengka](https://cctv.majalengkakab.go.id/) | UNREACHABLE | 0 | **0** | - | https://cctv.majalengkakab.go.id/: URLError(gaierror(-5, 'No address associated with hostname')) |
 | Jawa Barat | [CCTV Kab. Pangandaran](https://cctv.pangandarankab.go.id/) | UNREACHABLE | 0 | **0** | - | https://cctv.pangandarankab.go.id/: RemoteDisconnected('Remote end closed connection without response') |
 | Jawa Barat | [CCTV Kab. Sumedang](https://cctv.sumedangkab.go.id/) | UNREACHABLE | 0 | **0** | - | https://cctv.sumedangkab.go.id/: URLError(gaierror(-2, 'Name or service not known')) |
 | Jawa Barat | [CCTV Kota / Kab. Sukabumi](https://cctv.sukabumikota.go.id/) | UNREACHABLE | 0 | **0** | - | https://cctv.sukabumikota.go.id/: URLError(gaierror(-2, 'Name or service not known')); https://cctv.sukabumikab.go.id/: URLError(gaierror(-5, 'No address associated with hostname')) |
-| Jawa Barat | [CCTV Kota Cirebon](https://cctv.cirebonkota.go.id/api/status) | OK | 18 | **18** | - |
-| Jawa Barat | [Dishub Kota Depok](https://dishub.depok.go.id/cctv) | OK | 66 | **4** | NON_MEDIA_HTML:62 |
-| Jawa Barat | [Pelindung Bandung (ATCS Kota Bandung)](https://pelindung.bandung.go.id:8443/api/cek) | OK | 436 | **294** | CONN_ERROR:6, HTTP_404:130, NON_MEDIA_HTML:4 |
-| Jawa Tengah | [ATCS Kab. Banyumas (Purwokerto)](https://atcs.banyumaskab.go.id/) | OK | 32 | **20** | HTTP_404:9, TIMEOUT:3 |
+| Jawa Barat | [CCTV Kota Cirebon](https://cctv.cirebonkota.go.id/api/status) | OK | 19 | **19** | - |
+| Jawa Barat | [Dishub Kota Depok](https://dishub.depok.go.id/cctv) | OK | 66 | **7** | NON_MEDIA_HTML:59 |
+| Jawa Barat | [Pelindung Bandung (ATCS Kota Bandung)](https://pelindung.bandung.go.id:8443/api/cek) | OK | 436 | **0** | CONN_ERROR:6, NON_MEDIA_HTML:4, TIMEOUT:424 |
+| Jawa Tengah | [ATCS Kab. Banyumas (Purwokerto)](https://atcs.banyumaskab.go.id/) | OK | 32 | **15** | HTTP_404:9, TIMEOUT:8 |
 | Jawa Tengah | [CCRoom Dishub Surakarta (Snapshot JPEG)](https://ccroom-dishub.surakarta.go.id/cctv) | OK | 6 | **6** | - | Portal CCROOM Surakarta hanya mengekspos live thumbnail JPEG (/thumb.jpg); pemutar video WebRTC internal tidak terbuka sebagai HLS publik. |
 | Jawa Tengah | [CCTV Kab. Boyolali](https://cctv.boyolali.go.id/) | UNREACHABLE | 0 | **0** | - | https://cctv.boyolali.go.id/: URLError(gaierror(-2, 'Name or service not known')) |
 | Jawa Tengah | [CCTV Kab. Cilacap](https://cctv.cilacapkab.go.id/) | BLOCKED | 0 | **0** | - | https://cctv.cilacapkab.go.id/: HTTP_403 |
@@ -69,21 +69,21 @@
 | Jawa Tengah | [CCTV Kab. Sragen](https://cctv.sragenkab.go.id/) | UNREACHABLE | 0 | **0** | - | https://cctv.sragenkab.go.id/: URLError(gaierror(-2, 'Name or service not known')) |
 | Jawa Tengah | [CCTV Kab. Sukoharjo](https://cctv.sukoharjokab.go.id/) | UNREACHABLE | 0 | **0** | - | https://cctv.sukoharjokab.go.id/: URLError(gaierror(-2, 'Name or service not known')) |
 | Jawa Tengah | [CCTV Kota / Kab. Tegal](https://cctv.tegalkota.go.id/) | UNREACHABLE | 0 | **0** | - | https://cctv.tegalkota.go.id/: URLError(TimeoutError('timed out')); https://cctv.tegalkab.go.id/: URLError(gaierror(-2, 'Name or service not known')) |
-| Jawa Tengah | [CCTV Kota Magelang](https://cctv.magelangkota.go.id/map) | OK | 96 | **68** | HTTP_404:20, TIMEOUT:3 |
+| Jawa Tengah | [CCTV Kota Magelang](https://cctv.magelangkota.go.id/map) | OK | 96 | **70** | HTTP_404:18, TIMEOUT:3 |
 | Jawa Tengah | [CCTV Kota Pekalongan](https://cctv.pekalongankota.go.id/) | HTTP_ERROR | 0 | **0** | - | HTTP_444 |
-| Jawa Tengah | [CCTV Kota Salatiga](https://cctv.salatiga.go.id/) | OK | 36 | **34** | TIMEOUT:2 |
+| Jawa Tengah | [CCTV Kota Salatiga](https://cctv.salatiga.go.id/) | OK | 36 | **32** | TIMEOUT:4 |
 | Jawa Tengah | [Dishub Prov. Jawa Tengah (Pantau Lalu Lintas)](https://dishub.jatengprov.go.id/) | UNREACHABLE | 0 | **0** | - | https://dishub.jatengprov.go.id/: URLError(gaierror(-2, 'Name or service not known')); https://cctv.jatengprov.go.id/: URLError(gaierror(-2, 'Name or service not known')) |
-| Jawa Tengah | [Pantau Semar (Kota Semarang)](https://pantausemar.semarangkota.go.id/) | OK | 68 | **47** | HTTP_404:21 |
+| Jawa Tengah | [Pantau Semar (Kota Semarang)](https://pantausemar.semarangkota.go.id/) | OK | 68 | **51** | HTTP_404:16, TIMEOUT:1 |
 | Jawa Timur | [ATCS / CCTV Kab. Sidoarjo](https://cctv.sidoarjokab.go.id/) | UNREACHABLE | 0 | **0** | - | https://cctv.sidoarjokab.go.id/: URLError(gaierror(-2, 'Name or service not known')); https://atcs.sidoarjokab.go.id/: URLError(ConnectionRefusedError(111, 'Connection refused')) |
 | Jawa Timur | [ATCS / CCTV Kota Malang](https://cctv.malangkota.go.id/) | HTML_ONLY | 0 | **0** | HTTP_403:249 | https://atcs.malangkota.go.id/: URLError(gaierror(-5, 'No address associated with hostname')) |
-| Jawa Timur | [CCTV / ATCS Kab. Gresik](https://cctvkanjeng.gresikkab.go.id/) | HTML_ONLY | 0 | **77** | HTTP_404:9 | https://atcs.gresikkab.go.id/: URLError(gaierror(-2, 'Name or service not known')) |
+| Jawa Timur | [CCTV / ATCS Kab. Gresik](https://cctvkanjeng.gresikkab.go.id/) | HTML_ONLY | 0 | **76** | HTTP_404:7 | https://atcs.gresikkab.go.id/: URLError(gaierror(-2, 'Name or service not known')) |
 | Jawa Timur | [CCTV / ATCS Kota Batu](https://cctv.batukota.go.id/) | UNREACHABLE | 0 | **0** | - | https://cctv.batukota.go.id/: URLError(gaierror(-5, 'No address associated with hostname')); https://atcs.batukota.go.id/: URLError(gaierror(-5, 'No address associated with hostname')) |
 | Jawa Timur | [CCTV Kab. Banyuwangi](https://cctv.banyuwangikab.go.id/) | UNREACHABLE | 0 | **0** | - | https://cctv.banyuwangikab.go.id/: URLError(gaierror(-2, 'Name or service not known')); https://atcs.banyuwangikab.go.id/: URLError(gaierror(-2, 'Name or service not known')) |
 | Jawa Timur | [CCTV Kab. Bojonegoro](https://cctv.bojonegorokab.go.id/) | UNREACHABLE | 0 | **0** | - | https://cctv.bojonegorokab.go.id/: URLError(gaierror(-2, 'Name or service not known')) |
 | Jawa Timur | [CCTV Kab. Jember](https://cctv.jemberkab.go.id/) | UNREACHABLE | 0 | **0** | - | https://cctv.jemberkab.go.id/: URLError(gaierror(-2, 'Name or service not known')); https://atcs.jemberkab.go.id/: URLError(gaierror(-2, 'Name or service not known')) |
 | Jawa Timur | [CCTV Kab. Lamongan](https://cctv.lamongankab.go.id/) | UNREACHABLE | 0 | **0** | - | https://cctv.lamongankab.go.id/: URLError(gaierror(-2, 'Name or service not known')) |
 | Jawa Timur | [CCTV Kab. Tuban](https://cctv.tubankab.go.id/) | HTML_ONLY | 0 | **0** | - |
-| Jawa Timur | [CCTV Kota / Kab. Blitar](https://cctv.blitarkota.go.id/) | HTTP_ERROR | 0 | **0** | - | https://cctv.blitarkota.go.id/: HTTP_500; https://cctv.blitarkab.go.id/: URLError(SSLError(1, '[SSL: TLSV1_UNRECOGNIZED_NAME] tlsv1 unrecognized name (_ssl.c:1011)')) |
+| Jawa Timur | [CCTV Kota / Kab. Blitar](https://cctv.blitarkota.go.id/) | OK | 1 | **0** | HTTP_404:1 | https://cctv.blitarkab.go.id/: URLError(SSLError(1, '[SSL: TLSV1_UNRECOGNIZED_NAME] tlsv1 unrecognized name (_ssl.c:1011)')) |
 | Jawa Timur | [CCTV Kota / Kab. Kediri](https://cctv.kedirikota.go.id/) | UNREACHABLE | 0 | **0** | - | https://cctv.kedirikota.go.id/: URLError(gaierror(-2, 'Name or service not known')); https://atcs.kedirikab.go.id/: URLError(gaierror(-2, 'Name or service not known')) |
 | Jawa Timur | [CCTV Kota / Kab. Mojokerto](https://cctv.mojokertokota.go.id/) | UNREACHABLE | 0 | **0** | - | https://cctv.mojokertokota.go.id/: URLError(gaierror(-2, 'Name or service not known')); https://cctv.mojokertokab.go.id/: URLError(gaierror(-2, 'Name or service not known')) |
 | Jawa Timur | [CCTV Kota / Kab. Pasuruan](https://cctv.pasuruankota.go.id/) | UNREACHABLE | 0 | **0** | - | https://cctv.pasuruankota.go.id/: URLError(gaierror(-2, 'Name or service not known')); https://cctv.pasuruankab.go.id/: URLError(gaierror(-2, 'Name or service not known')) |
@@ -100,7 +100,7 @@
 | DKI Jakarta | Jakarta | **1** |
 | Jawa Barat | Bandung | **324** |
 | Jawa Barat | Bekasi | **24** |
-| Jawa Barat | Cirebon | **18** |
+| Jawa Barat | Cirebon | **19** |
 | Jawa Barat | Depok | **40** |
 | Jawa Barat | Garut | **17** |
 | Jawa Barat | Indramayu | **53** |
@@ -111,9 +111,9 @@
 | Jawa Tengah | Magelang | **74** |
 | Jawa Tengah | Pekalongan | **49** |
 | Jawa Tengah | Pemalang | **11** |
-| Jawa Tengah | Purwokerto / Banyumas | **27** |
+| Jawa Tengah | Purwokerto / Banyumas | **26** |
 | Jawa Tengah | Salatiga | **36** |
-| Jawa Tengah | Semarang | **53** |
+| Jawa Tengah | Semarang | **55** |
 | Jawa Tengah | Surakarta | **6** |
 | Jawa Timur | Gresik | **84** |
 
@@ -250,7 +250,7 @@
 | Kab. Jombang | `https://cctv.jombangkab.go.id/` | `TOKEN_GATED` | Menggunakan ZoneMinder nph-zms dengan JWT token singkat (kedaluwarsa) (status portal HTTP 200) |
 | Kab. Tuban | `https://cctv.tubankab.go.id/api/geometries` | `UNREACHABLE` | Stream port :8888 HTTP timeout & ditolak kebijakan cleartext Android (status portal HTTP 200) |
 | Kab. Sidoarjo | `https://atcs.sidoarjokab.go.id/` | `UNREACHABLE` | Connection refused / timeout (URLError(ConnectionRefusedError(111, 'Connection refused'))) |
-| Kab. Sleman & Kab. Bantul | `https://cctv.slemankab.go.id/` | `UNREACHABLE` | DNS NXDOMAIN pada subdomain cctv.slemankab / cctv.bantulkab (URLError(gaierror(-2, 'Name or service not known'))) |
+| Kab. Sleman & Kab. Bantul | `https://cctv.slemankab.go.id/` | `UNREACHABLE` | DNS NXDOMAIN pada subdomain cctv.slemankab / cctv.bantulkab (URLError(gaierror(-5, 'No address associated with hostname'))) |
 | Kab. Karawang & Kota Sukabumi | `https://cctv.karawangkab.go.id/` | `UNREACHABLE` | DNS NXDOMAIN pada subdomain cctv/atcs publik (URLError(gaierror(-2, 'Name or service not known'))) |
 | RTTMC Kemenhub (Nasional) | `https://rttmc.dephub.go.id/` | `UNREACHABLE` | DNS NXDOMAIN pada portal publik RTTMC/Hubdat (URLError(gaierror(-2, 'Name or service not known'))) |
 
