@@ -1,6 +1,6 @@
 # Phase 7A — Laporan Harvest & Verifikasi Live Katalog PantauID v2
 
-- **Waktu Eksekusi:** `2026-12-28T01:52:34+00:00`
+- **Waktu Eksekusi:** `2026-12-29T04:09:32+00:00`
 - **Output Seed Aplikasi Android:** `app/src/main/assets/catalog_seed.json`
 - **Output Katalog Referensi v2:** `docs/catalog/pantauid_catalog_v2.json`
 - **Kebijakan Verifikasi:** Zero-Slop Strict Gate (`HTTPS` + `#EXTM3U` untuk `HLS`, `image/*` / `multipart` untuk `SNAPSHOT`/`MJPEG`)
@@ -9,16 +9,16 @@
 
 | Metrik | Jumlah |
 | --- | ---: |
-| Total Kandidat Unik Terkumpul (Discovered) | 2539 |
-| Kamera Terverifikasi Live pada Run Ini | 1611 |
-| Kamera Dipertahankan dari Baseline (Preserved / Geo-Blocked) | 817 |
-| Kamera Baru Ditambahkan | 29 |
-| URL / Metadata Diperbarui | 426 |
+| Total Kandidat Unik Terkumpul (Discovered) | 2525 |
+| Kamera Terverifikasi Live pada Run Ini | 1643 |
+| Kamera Dipertahankan dari Baseline (Preserved / Geo-Blocked) | 785 |
+| Kamera Baru Ditambahkan | 0 |
+| URL / Metadata Diperbarui | 428 |
 | Kamera Baseline Dipangkas (`--prune-dead`) | 0 |
 | **Total Katalog Final (`pantauid_catalog_v2.json`)** | **2428** |
-| Ditolak Verifikasi Live pada Run Ini (404/403/Timeout/HTML/Empty) | 1042 |
+| Ditolak Verifikasi Live pada Run Ini (404/403/Timeout/HTML/Empty) | 1007 |
 | Dilewati karena HTTP Cleartext Only (`http://` non-HTTPS) | 47 |
-| Menggunakan Koordinat Pusat Kota Fallback (Portal tanpa GPS) | 2 |
+| Menggunakan Koordinat Pusat Kota Fallback (Portal tanpa GPS) | 0 |
 
 ### Distribusi Kategori & Protokol (Live)
 
@@ -31,12 +31,12 @@
 
 | Provinsi | Portal Sumber | Status | Ditemukan | Live | Gagal / Catatan |
 | --- | --- | --- | ---: | ---: | --- |
-| Banten | [CCTV Kab. Lebak](https://cctv.lebakkab.go.id/) | OK | 26 | **8** | HTTP_500:1, TIMEOUT:6 |
+| Banten | [CCTV Kab. Lebak](https://cctv.lebakkab.go.id/api/public/cameras) | OK | 15 | **10** | TIMEOUT:5 |
 | Banten | [Dishub Kab. Tangerang](https://cctv-dishub.tangerangkab.go.id/cctv-map) | PARSE_ERROR | 0 | **0** | - |
-| Banten | [Diskominfo Kota Serang](https://cctv.serangkota.go.id/api/cctv) | OK | 23 | **6** | HTTP_404:17 |
+| Banten | [Diskominfo Kota Serang](https://cctv.serangkota.go.id/api/cctv) | OK | 23 | **7** | HTTP_404:16 |
 | DI Yogyakarta | [CCTV / ATCS Kab. Bantul](https://cctv.bantulkab.go.id/) | UNREACHABLE | 0 | **0** | - | https://cctv.bantulkab.go.id/: URLError(gaierror(-2, 'Name or service not known')); https://atcs.bantulkab.go.id/: URLError(gaierror(-2, 'Name or service not known')) |
 | DI Yogyakarta | [CCTV / ATCS Kab. Sleman](https://cctv.slemankab.go.id/) | UNREACHABLE | 0 | **0** | - | https://cctv.slemankab.go.id/: URLError(gaierror(-5, 'No address associated with hostname')); https://atcs.slemankab.go.id/: URLError(gaierror(-5, 'No address associated with hostname')) |
-| DI Yogyakarta | [CCTV JogjaKota (ATCS Yogyakarta)](https://cctv.jogjakota.go.id/) | OK | 152 | **146** | HTTP_404:5 |
+| DI Yogyakarta | [CCTV JogjaKota (ATCS Yogyakarta)](https://cctv.jogjakota.go.id/) | OK | 152 | **151** | - |
 | DI Yogyakarta | [CCTV Kab. Gunungkidul](https://cctv.gunungkidulkab.go.id/) | UNREACHABLE | 0 | **0** | - | https://cctv.gunungkidulkab.go.id/: URLError(gaierror(-2, 'Name or service not known')) |
 | DI Yogyakarta | [CCTV Kab. Kulon Progo](https://cctv.kulonprogokab.go.id/) | UNREACHABLE | 0 | **0** | - | https://cctv.kulonprogokab.go.id/: URLError(gaierror(-2, 'Name or service not known')) |
 | DKI Jakarta | [Mux Test Streams (QA Anchor)](https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8) | OK | 1 | **1** | - |
@@ -47,16 +47,16 @@
 | Jawa Barat | [CCTV Kab. Ciamis](https://cctv.ciamiskab.go.id/) | UNREACHABLE | 0 | **0** | - | https://cctv.ciamiskab.go.id/: URLError(gaierror(-2, 'Name or service not known')) |
 | Jawa Barat | [CCTV Kab. Cianjur](https://cctv.cianjurkab.go.id/) | UNREACHABLE | 0 | **0** | - | https://cctv.cianjurkab.go.id/: URLError(gaierror(-5, 'No address associated with hostname')) |
 | Jawa Barat | [CCTV Kab. Garut](https://cctv.garutkab.go.id/api/public/cameras) | JSON_ERROR:Expecting value | 0 | **0** | - |
-| Jawa Barat | [CCTV Kab. Indramayu](https://cctv.indramayukab.go.id/) | OK | 55 | **48** | HTTP_404:2, TIMEOUT:5 |
+| Jawa Barat | [CCTV Kab. Indramayu](https://cctv.indramayukab.go.id/) | OK | 55 | **48** | HTTP_404:2, HTTP_500:1, TIMEOUT:4 |
 | Jawa Barat | [CCTV Kab. Kuningan](https://cctv.kuningankab.go.id/) | OK | 2 | **0** | HTTP_404:2 |
 | Jawa Barat | [CCTV Kab. Majalengka](https://cctv.majalengkakab.go.id/) | UNREACHABLE | 0 | **0** | - | https://cctv.majalengkakab.go.id/: URLError(gaierror(-5, 'No address associated with hostname')) |
 | Jawa Barat | [CCTV Kab. Pangandaran](https://cctv.pangandarankab.go.id/) | UNREACHABLE | 0 | **0** | - | https://cctv.pangandarankab.go.id/: RemoteDisconnected('Remote end closed connection without response') |
 | Jawa Barat | [CCTV Kab. Sumedang](https://cctv.sumedangkab.go.id/) | UNREACHABLE | 0 | **0** | - | https://cctv.sumedangkab.go.id/: URLError(gaierror(-2, 'Name or service not known')) |
 | Jawa Barat | [CCTV Kota / Kab. Sukabumi](https://cctv.sukabumikota.go.id/) | UNREACHABLE | 0 | **0** | - | https://cctv.sukabumikota.go.id/: URLError(gaierror(-2, 'Name or service not known')); https://cctv.sukabumikab.go.id/: URLError(gaierror(-5, 'No address associated with hostname')) |
-| Jawa Barat | [CCTV Kota Cirebon](https://cctv.cirebonkota.go.id/api/status) | OK | 18 | **18** | - |
-| Jawa Barat | [Dishub Kota Depok](https://dishub.depok.go.id/cctv) | OK | 66 | **11** | NON_MEDIA_HTML:53, TIMEOUT:2 |
-| Jawa Barat | [Pelindung Bandung (ATCS Kota Bandung)](https://pelindung.bandung.go.id:8443/api/cek) | OK | 436 | **296** | CONN_ERROR:6, HTTP_404:128, NON_MEDIA_HTML:4 |
-| Jawa Tengah | [ATCS Kab. Banyumas (Purwokerto)](https://atcs.banyumaskab.go.id/) | OK | 32 | **20** | HTTP_404:8, TIMEOUT:4 |
+| Jawa Barat | [CCTV Kota Cirebon](https://cctv.cirebonkota.go.id/api/status) | OK | 15 | **15** | - |
+| Jawa Barat | [Dishub Kota Depok](https://dishub.depok.go.id/cctv) | OK | 66 | **12** | NON_MEDIA_HTML:54 |
+| Jawa Barat | [Pelindung Bandung (ATCS Kota Bandung)](https://pelindung.bandung.go.id:8443/api/cek) | OK | 436 | **296** | CONN_ERROR:6, HTTP_404:127, NON_MEDIA_HTML:4, TIMEOUT:1 |
+| Jawa Tengah | [ATCS Kab. Banyumas (Purwokerto)](https://atcs.banyumaskab.go.id/) | OK | 32 | **17** | HTTP_404:7, TIMEOUT:8 |
 | Jawa Tengah | [CCRoom Dishub Surakarta (Snapshot JPEG)](https://ccroom-dishub.surakarta.go.id/cctv) | OK | 7 | **7** | - | Portal CCROOM Surakarta hanya mengekspos live thumbnail JPEG (/thumb.jpg); pemutar video WebRTC internal tidak terbuka sebagai HLS publik. |
 | Jawa Tengah | [CCTV Kab. Boyolali](https://cctv.boyolali.go.id/) | UNREACHABLE | 0 | **0** | - | https://cctv.boyolali.go.id/: URLError(gaierror(-2, 'Name or service not known')) |
 | Jawa Tengah | [CCTV Kab. Cilacap](https://cctv.cilacapkab.go.id/) | BLOCKED | 0 | **0** | - | https://cctv.cilacapkab.go.id/: HTTP_403 |
@@ -69,11 +69,11 @@
 | Jawa Tengah | [CCTV Kab. Sragen](https://cctv.sragenkab.go.id/) | UNREACHABLE | 0 | **0** | - | https://cctv.sragenkab.go.id/: URLError(gaierror(-2, 'Name or service not known')) |
 | Jawa Tengah | [CCTV Kab. Sukoharjo](https://cctv.sukoharjokab.go.id/) | UNREACHABLE | 0 | **0** | - | https://cctv.sukoharjokab.go.id/: URLError(gaierror(-2, 'Name or service not known')) |
 | Jawa Tengah | [CCTV Kota / Kab. Tegal](https://cctv.tegalkota.go.id/) | UNREACHABLE | 0 | **0** | - | https://cctv.tegalkota.go.id/: URLError(TimeoutError('timed out')); https://cctv.tegalkab.go.id/: URLError(gaierror(-2, 'Name or service not known')) |
-| Jawa Tengah | [CCTV Kota Magelang](https://cctv.magelangkota.go.id/map) | OK | 96 | **68** | HTTP_404:20, TIMEOUT:3 |
+| Jawa Tengah | [CCTV Kota Magelang](https://cctv.magelangkota.go.id/map) | OK | 96 | **67** | HTTP_404:21, TIMEOUT:3 |
 | Jawa Tengah | [CCTV Kota Pekalongan](https://cctv.pekalongankota.go.id/) | HTTP_ERROR | 0 | **0** | - | HTTP_444 |
-| Jawa Tengah | [CCTV Kota Salatiga](https://cctv.salatiga.go.id/) | OK | 35 | **33** | TIMEOUT:2 |
+| Jawa Tengah | [CCTV Kota Salatiga](https://cctv.salatiga.go.id/) | OK | 35 | **31** | TIMEOUT:4 |
 | Jawa Tengah | [Dishub Prov. Jawa Tengah (Pantau Lalu Lintas)](https://dishub.jatengprov.go.id/) | UNREACHABLE | 0 | **0** | - | https://dishub.jatengprov.go.id/: URLError(gaierror(-2, 'Name or service not known')); https://cctv.jatengprov.go.id/: URLError(gaierror(-2, 'Name or service not known')) |
-| Jawa Tengah | [Pantau Semar (Kota Semarang)](https://pantausemar.semarangkota.go.id/) | OK | 68 | **14** | HTTP_404:54 |
+| Jawa Tengah | [Pantau Semar (Kota Semarang)](https://pantausemar.semarangkota.go.id/) | OK | 68 | **51** | HTTP_404:13, HTTP_500:2, TIMEOUT:2 |
 | Jawa Timur | [ATCS / CCTV Kab. Sidoarjo](https://cctv.sidoarjokab.go.id/) | UNREACHABLE | 0 | **0** | - | https://cctv.sidoarjokab.go.id/: URLError(gaierror(-2, 'Name or service not known')); https://atcs.sidoarjokab.go.id/: URLError(ConnectionRefusedError(111, 'Connection refused')) |
 | Jawa Timur | [ATCS / CCTV Kota Malang](https://cctv.malangkota.go.id/) | HTML_ONLY | 0 | **0** | - | https://atcs.malangkota.go.id/: URLError(gaierror(-5, 'No address associated with hostname')) |
 | Jawa Timur | [CCTV / ATCS Kab. Gresik](https://cctvkanjeng.gresikkab.go.id/) | BLOCKED | 0 | **0** | - | https://cctvkanjeng.gresikkab.go.id/: HTTP_403; https://atcs.gresikkab.go.id/: URLError(gaierror(-2, 'Name or service not known')) |
@@ -121,54 +121,54 @@
 
 | Wilayah | Ruas Jalan Tol / Sumber | Status | Ditemukan | Live | Gagal / Diagnosis |
 | --- | --- | --- | ---: | ---: | --- |
-| Banten | BPJT / Bina Marga — Tol Jakarta–Tangerang | OK | 22 | **11** | HTTP_404:9, HTTP_504:2 |
+| Banten | BPJT / Bina Marga — Tol Jakarta–Tangerang | OK | 22 | **11** | HTTP_404:11 |
 | Banten | BPJT / Bina Marga — Tol Kunciran–Cengkareng (JORR 2) | OK | 8 | **4** | HTTP_404:4 |
 | Banten | BPJT / Bina Marga — Tol Kunciran–Serpong (JORR 2) | OK | 16 | **8** | HTTP_404:8 |
-| Banten | BPJT / Bina Marga — Tol Serang–Panimbang | OK | 13 | **13** | - |
-| Banten | BPJT / Bina Marga — Tol Serpong–Balaraja | OK | 56 | **51** | TIMEOUT:5 |
+| Banten | BPJT / Bina Marga — Tol Serang–Panimbang | OK | 13 | **12** | MISSING_EXTM3U:1 |
+| Banten | BPJT / Bina Marga — Tol Serpong–Balaraja | OK | 56 | **48** | TIMEOUT:8 |
 | Banten | BPJT / Bina Marga — Tol Serpong–Cinere (JORR 2) | OK | 6 | **3** | HTTP_404:3 |
 | Banten | BPJT / Bina Marga — Tol Tangerang–Merak | OK | 16 | **16** | - |
-| DKI Jakarta | BPJT / Bina Marga — Tol Akses Tanjung Priok | OK | 62 | **60** | HTTP_404:2 |
+| DKI Jakarta | BPJT / Bina Marga — Tol Akses Tanjung Priok | OK | 62 | **62** | - |
 | DKI Jakarta | BPJT / Bina Marga — Tol Dalam Kota Jakarta | OK | 42 | **21** | HTTP_404:21 |
 | DKI Jakarta | BPJT / Bina Marga — Tol Ir. Wiyoto Wiyono (CMNP) | OK | 3 | **3** | - |
-| DKI Jakarta | BPJT / Bina Marga — Tol JORR E (Bambu Apus–Rorotan) | OK | 46 | **22** | HTTP_404:23, HTTP_502:1 |
-| DKI Jakarta | BPJT / Bina Marga — Tol JORR S (Pondok Pinang–TMII) | OK | 92 | **89** | HTTP_404:3 |
+| DKI Jakarta | BPJT / Bina Marga — Tol JORR E (Bambu Apus–Rorotan) | OK | 46 | **23** | HTTP_404:23 |
+| DKI Jakarta | BPJT / Bina Marga — Tol JORR S (Pondok Pinang–TMII) | OK | 92 | **90** | HTTP_404:2 |
 | DKI Jakarta | BPJT / Bina Marga — Tol JORR W1 (Kebon Jeruk–Penjaringan) | OK | 7 | **6** | HTTP_404:1 |
 | DKI Jakarta | BPJT / Bina Marga — Tol JORR W2S | OK | 14 | **7** | HTTP_404:7 |
 | DKI Jakarta | BPJT / Bina Marga — Tol JORR W2U | OK | 22 | **11** | HTTP_404:11 |
 | DKI Jakarta | BPJT / Bina Marga — Tol Kelapa Gading–Pulo Gebang | OK | 8 | **8** | - |
-| DKI Jakarta | BPJT / Bina Marga — Tol Prof. Dr. Sedyatmo (Bandara Soekarno-Hatta) | OK | 30 | **13** | HTTP_404:16, HTTP_502:1 |
+| DKI Jakarta | BPJT / Bina Marga — Tol Prof. Dr. Sedyatmo (Bandara Soekarno-Hatta) | OK | 30 | **12** | HTTP_404:16, HTTP_502:2 |
 | Jawa Barat | BPJT / Bina Marga — Tol Becakayu | OK | 10 | **8** | HTTP_404:2 |
 | Jawa Barat | BPJT / Bina Marga — Tol Bogor Outer Ring Road (BORR) | OK | 12 | **6** | HTTP_404:6 |
 | Jawa Barat | BPJT / Bina Marga — Tol Cibitung–Cilincing | OK | 24 | **23** | HTTP_404:1 |
-| Jawa Barat | BPJT / Bina Marga — Tol Cikopo–Palimanan (Cipali) | OK | 39 | **18** | HTTP_404:20, TIMEOUT:1 |
-| Jawa Barat | BPJT / Bina Marga — Tol Cimanggis–Cibitung | OK | 21 | **20** | HTTP_404:1 |
+| Jawa Barat | BPJT / Bina Marga — Tol Cikopo–Palimanan (Cipali) | OK | 39 | **17** | HTTP_404:20, TIMEOUT:2 |
+| Jawa Barat | BPJT / Bina Marga — Tol Cimanggis–Cibitung | OK | 21 | **21** | - |
 | Jawa Barat | BPJT / Bina Marga — Tol Cinere–Jagorawi (Cijago) | OK | 4 | **4** | - |
 | Jawa Barat | BPJT / Bina Marga — Tol Cipularang | OK | 41 | **20** | HTTP_404:21 |
-| Jawa Barat | BPJT / Bina Marga — Tol Depok–Antasari (Desari) | OK | 6 | **3** | DNS_ERROR:3 |
 | Jawa Barat | BPJT / Bina Marga — Tol Jagorawi | OK | 48 | **24** | HTTP_404:24 |
-| Jawa Barat | BPJT / Bina Marga — Tol Jakarta–Cikampek | OK | 130 | **64** | HTTP_404:66 |
+| Jawa Barat | BPJT / Bina Marga — Tol Jakarta–Cikampek | OK | 130 | **63** | HTTP_404:66, HTTP_502:1 |
 | Jawa Barat | BPJT / Bina Marga — Tol Jakarta–Cikampek II Selatan | OK | 4 | **2** | HTTP_404:2 |
 | Jawa Barat | BPJT / Bina Marga — Tol Layang MBZ (Jakarta–Cikampek II) | OK | 106 | **53** | HTTP_404:53 |
 | Jawa Barat | BPJT / Bina Marga — Tol Padaleunyi | OK | 20 | **10** | HTTP_404:10 |
 | Jawa Barat | BPJT / Bina Marga — Tol Palimanan–Kanci (Palikanci) | OK | 20 | **10** | HTTP_404:9, HTTP_502:1 |
-| Jawa Tengah | BPJT / Bina Marga — Tol Batang–Semarang | OK | 34 | **16** | HTTP_404:17, HTTP_502:1 |
+| Jawa Tengah | BPJT / Bina Marga — Tol Batang–Semarang | OK | 34 | **17** | HTTP_404:17 |
 | Jawa Tengah | BPJT / Bina Marga — Tol Jogja–Solo | OK | 16 | **8** | HTTP_404:8 |
 | Jawa Tengah | BPJT / Bina Marga — Tol Pejagan–Pemalang | OK | 40 | **40** | - |
-| Jawa Tengah | BPJT / Bina Marga — Tol Pemalang–Batang | OK | 6 | **3** | HTTP_404:3 |
-| Jawa Tengah | BPJT / Bina Marga — Tol Semarang ABC | OK | 26 | **26** | - |
-| Jawa Tengah | BPJT / Bina Marga — Tol Semarang–Demak | OK | 64 | **32** | HTML_WRAPPER_OR_AUTH:3 (HTTP-only skipped: 32) |
-| Jawa Tengah | BPJT / Bina Marga — Tol Semarang–Solo | OK | 9 | **2** | HTTP_404:6, HTTP_502:1 |
+| Jawa Tengah | BPJT / Bina Marga — Tol Pemalang–Batang | OK | 6 | **1** | HTTP_404:5 |
+| Jawa Tengah | BPJT / Bina Marga — Tol Semarang ABC | OK | 26 | **25** | HTTP_502:1 |
+| Jawa Tengah | BPJT / Bina Marga — Tol Semarang–Demak | OK | 64 | **31** | HTML_WRAPPER_OR_AUTH:3, TIMEOUT:1 (HTTP-only skipped: 32) |
+| Jawa Tengah | BPJT / Bina Marga — Tol Semarang–Solo | OK | 9 | **3** | HTTP_404:6 |
 | Jawa Tengah | BPJT / Bina Marga — Tol Solo–Ngawi | OK | 34 | **17** | HTTP_404:17 |
+| Jawa Timur | BPJT / Bina Marga — Tol Gempol–Pandaan | OK | 8 | **4** | HTTP_404:4 |
 | Jawa Timur | BPJT / Bina Marga — Tol Gempol–Pasuruan | OK | 31 | **16** | HTTP_404:15 |
 | Jawa Timur | BPJT / Bina Marga — Tol Krian–Legundi–Bunder–Manyar | OK | 55 | **54** | HTML_PLAYER_PAGE:54, HTTP_404:1 |
-| Jawa Timur | BPJT / Bina Marga — Tol Ngawi–Kertosono–Kediri | OK | 16 | **6** | HTTP_404:8, HTTP_502:2 |
+| Jawa Timur | BPJT / Bina Marga — Tol Ngawi–Kertosono–Kediri | OK | 16 | **5** | HTTP_404:8, HTTP_502:2, TIMEOUT:1 |
 | Jawa Timur | BPJT / Bina Marga — Tol Pandaan–Malang | OK | 8 | **4** | HTTP_404:4 |
-| Jawa Timur | BPJT / Bina Marga — Tol Pasuruan–Probolinggo (Paspro) | OK | 25 | **24** | HTTP_404:1, UNSUPPORTED_URL:47 |
+| Jawa Timur | BPJT / Bina Marga — Tol Pasuruan–Probolinggo (Paspro) | OK | 25 | **23** | HTTP_404:2, UNSUPPORTED_URL:47 |
 | Jawa Timur | BPJT / Bina Marga — Tol Probolinggo–Banyuwangi | OK | 24 | **20** | HTTP_404:4 |
 | Jawa Timur | BPJT / Bina Marga — Tol Surabaya–Gempol | OK | 10 | **4** | HTTP_404:6 |
-| Jawa Timur | BPJT / Bina Marga — Tol Surabaya–Gresik | OK | 26 | **26** | HTML_WRAPPER_OR_AUTH:27 |
-| Jawa Timur | BPJT / Bina Marga — Tol Surabaya–Mojokerto | OK | 6 | **2** | HTTP_404:3, HTTP_502:1 |
+| Jawa Timur | BPJT / Bina Marga — Tol Surabaya–Gresik | OK | 26 | **25** | HTML_WRAPPER_OR_AUTH:27, HTTP_404:1 |
+| Jawa Timur | BPJT / Bina Marga — Tol Surabaya–Mojokerto | OK | 6 | **3** | HTTP_404:3 |
 | Jawa Timur | BPJT / Bina Marga — Tol Waru–Juanda | OK | 2 | **2** | - |
 | Banten | BPJT / Bina Marga — Tol Kunciran–Serpong | OK | 0 | **0** | HTML_WRAPPER_OR_AUTH:2 |
 | Banten | BPJT / Bina Marga — Tol Pondok Aren–Serpong | OK | 23 | **0** | HTTP_404:23 |
@@ -176,10 +176,10 @@
 | DKI Jakarta | BPJT / Bina Marga — Tol JORR W2 Utara | OK | 0 | **0** | HTML_WRAPPER_OR_AUTH:5 |
 | Jawa Barat | BPJT / Bina Marga — Tol Bocimi (Ciawi–Sukabumi) | OK | 12 | **0** | TIMEOUT:12 |
 | Jawa Barat | BPJT / Bina Marga — Tol Cisumdawu | OK | 0 | **0** | UNSUPPORTED_URL:5 |
+| Jawa Barat | BPJT / Bina Marga — Tol Depok–Antasari (Desari) | OK | 6 | **0** | DNS_ERROR:3, TIMEOUT:3 |
 | Jawa Barat | BPJT / Bina Marga — Tol Soroja | OK | 0 | **0** | UNSUPPORTED_URL:4 |
 | Jawa Barat | BPJT / Bina Marga — Tol Soroja (Soreang–Pasirkoja) | OK | 1 | **0** | HTTP_404:1, UNSUPPORTED_URL:4 |
 | Jawa Tengah | BPJT / Bina Marga — Tol Kanci–Pejagan | OK | 0 | **0** | HTML_WRAPPER_OR_AUTH:28 |
-| Jawa Timur | BPJT / Bina Marga — Tol Gempol–Pandaan | OK | 8 | **0** | HTTP_502:8 |
 | Jawa Timur | BPJT / Bina Marga — Tol Kertosono–Mojokerto | OK | 6 | **0** | HTTP_403:6 |
 
 ### Rekap Kamera Live per Nama Ruas Tol (`tollRoadName`)
@@ -243,7 +243,7 @@
 
 | Daerah / Portal | URL Diuji | Status | Diagnosis Nyata |
 | --- | --- | --- | --- |
-| DKI Jakarta SmartCity | `https://smartcity.jakarta.go.id/cctv` | `BLOCKED` | Mengembalikan halaman 'Akses Dibatasi' tanpa feed publik (terkonfirmasi HTTP 200: Akses Dibatasi) |
+| DKI Jakarta SmartCity | `https://smartcity.jakarta.go.id/cctv` | `UNREACHABLE` | Mengembalikan halaman 'Akses Dibatasi' tanpa feed publik (URLError(TimeoutError('timed out'))) |
 | Jakarta Balitower CCTV | `https://cctv.balitower.co.id/` | `UNREACHABLE` | Koneksi timeout saat diakses dari luar jaringan internal (URLError(TimeoutError('timed out'))) |
 | Kota Surabaya (SITS Dishub) | `https://sits.surabaya.go.id/` | `UNREACHABLE` | DNS NXDOMAIN; dishub.surabaya.go.id hanya menautkan aplikasi Android SITS (URLError(gaierror(-2, 'Name or service not known'))) |
 | Kota Tangerang | `https://live.tangerangkota.go.id/` | `UNREACHABLE` | DNS NXDOMAIN pada subdomain live/cctv/atcs.tangerangkota.go.id (URLError(gaierror(-2, 'Name or service not known'))) |
@@ -262,5 +262,5 @@
 
 - BPJT portal fetch: OK (1530 raw records)
 - BPJT non-Java corridors ignored per Java scope: 437
-- Bina Marga cards discovered across 61 Java slugs: 1018
+- Bina Marga cards discovered across 61 Java slugs: 1011
 - Seluruh seed ID pengujian Phase 1-6 (qa-mux-bbb & jogja-*) terjaga lengkap.
